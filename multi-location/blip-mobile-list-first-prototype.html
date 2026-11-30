@@ -67,13 +67,18 @@
   .empty .es{font-size:12.5px;}
   .lim{font-size:12px;color:var(--text-3);margin:-8px 2px 0;}
   .gbg.center{display:flex;flex-direction:column;justify-content:center;padding-bottom:56px;}
-  .hero{width:48px;height:48px;border-radius:12px;background:var(--accent-bg);color:var(--accent);display:grid;place-items:center;margin:0 auto 14px;flex:none;}
+  .hero{width:48px;height:48px;border-radius:12px;background:var(--accent-bg);border:1px solid var(--accent-border);color:var(--accent);display:grid;place-items:center;margin:0 0 14px;flex:none;}
+  .or{display:flex;align-items:center;gap:10px;color:var(--text-3);font-size:11.5px;font-weight:600;margin:14px 0;}
+  .or::before,.or::after{content:"";flex:1;height:1px;background:var(--border-2);}
+  .pinbtn{width:100%;height:44px;border:1px solid var(--border-2);background:#fff;border-radius:10px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px;font-weight:600;}
+  .pinbtn .qi{color:var(--pin);display:grid;place-items:center;}
+  .gbg .lim{margin:12px 2px 0;}
   .gbg.center .ttl2{font-size:16px;margin-bottom:10px;}
 
   .tot{display:flex;justify-content:space-between;font-size:12.5px;color:var(--text-2);font-weight:600;margin:0 0 10px;}
   .tot b{color:var(--text);}
-  .alist2{border-top:1px solid var(--border-2);border-bottom:1px solid var(--border-2);}
-  .arow2{display:flex;align-items:center;gap:10px;padding:13px 2px;}
+  .alist2{background:#fff;border:1px solid var(--border-2);border-radius:10px;overflow:hidden;}
+  .arow2{display:flex;align-items:center;gap:12px;padding:13px 14px;}
   .arow2+.arow2{border-top:1px solid var(--border);}
   .arow2 .api{color:var(--accent);flex:none;display:grid;place-items:center;}
   .arow2 .anm{flex:1;min-width:0;}
@@ -218,7 +223,7 @@
       <li>Tap Drop a pin: the map opens at the last area or current location. With location off and no areas, it opens on the whole US; search to jump in.</li>
       <li>In Add areas, type a place and use "Drop a pin near…" when the listed place isn't quite right.</li>
       <li>In Edit, tap Change: "Drop a pin near" the current area nudges it; picking a result swaps it.</li>
-      <li>Set Location access to Not allowed, then tap Current location or Drop a pin.</li>
+      <li>Set Location access to Not allowed, then tap Drop a pin on the map: it opens on the whole US.</li>
       <li>Tap Edit on an area, open the radius, and pick a bigger one. The row then reads "Edited".</li>
       <li>Remove an area from Edit, then Undo.</li>
     </ol>
@@ -307,36 +312,33 @@ function toast(msg,undo){clearTimeout(toastTimer);S.toast={msg,undo};render();to
 /* ---------- screens ---------- */
 function startBlock(){
   return `<button class="fld" data-act="openSearch"><span class="lic">${I.search}</span><span class="ph">Search a city, address, or ZIP</span></button>
-    <div class="quick">
-      <button class="qbtn" data-act="current"><span class="qi" style="color:var(--accent)">${I.nav}</span>Current location</button>
-      <button class="qbtn" data-act="openPin"><span class="qi" style="color:var(--pin)">${I.pin}</span>Drop a pin</button>
-    </div>`;
+    <div class="or">OR</div>
+    <button class="pinbtn" data-act="openPin"><span class="qi">${I.pin}</span>Drop a pin on the map</button>`;
 }
 function vList(){
   const n=S.areas.length;
   let body;
   if(!n){
     body=`<div class="hero">${I.emptyPin}</div>
-      <div class="ttl2">Where should ads appear?</div>
-      <div class="sub2">Search a place, use current location, or drop a pin. Blip suggests a radius for each.</div>
-      ${startBlock()}
-      <div class="lim">Up to 5 areas per campaign.</div>`;
+      <div class="ttl2">Where should your ads appear?</div>
+      <div class="sub2">Pick the places you want to reach. Blip runs your ad across the best-performing signs in each.</div>
+      ${startBlock()}`;
   } else {
     body=`<div class="ttl2">Where should ads appear?</div>
       <div class="tot"><span>${plural(n,'area')}</span><span>Up to <b>${total()}</b> signs</span></div>
-      <div class="alist2">${S.areas.map(a=>`<div class="arow2${S.flash&&S.flash.includes(a.key)?' flash':''}"><span class="api">${I.pin}</span><div class="anm"><b>${esc(a.name)}</b><span>${a.r} mi · ${a.r===a.sug?'Suggested radius':'Edited'}</span><span>Up to <b>${cnt(a,a.r)}</b> signs</span></div><button class="editbtn" data-act="edit" data-k="${a.key}">Edit</button></div>`).join('')}</div>
+      <div class="alist2">${S.areas.map(a=>`<div class="arow2${S.flash&&S.flash.includes(a.key)?' flash':''}"><span class="api">${I.pin}</span><div class="anm"><b>${esc(a.name)}</b><span>${a.r} mi · ${a.r===a.sug?'':'Edited · '}up to ${cnt(a,a.r)} signs</span></div><button class="editbtn" data-act="edit" data-k="${a.key}">Edit</button></div>`).join('')}</div>
       ${n<MAX?`<button class="addrow" data-act="addArea">+ Add area</button>`:`<div class="shint">5 of 5 areas added.</div>`}`;
   }
   return `<div class="head"><button class="x" data-act="exit">✕</button><span class="help">Need Help?</span></div>
-    <div class="stage"><div class="gbg${n?'':' center'}">${body}</div></div>
+    <div class="stage"><div class="gbg">${body}</div></div>
     <div class="prog"><i></i></div>
-    <div class="foot"><button class="back" data-act="wizBack">Back</button><button class="btn${n?'':' off'}" data-act="confirm">Confirm Locations</button></div>`;
+    <div class="foot"><button class="back" data-act="wizBack">Back</button><button class="btn${n?'':' off'}" data-act="confirm">Next</button></div>`;
 }
 function vAddStart(){
   return `<div class="head"><button class="x bk" data-act="toList">‹</button><span class="ttl">Add area</span><span></span></div>
-    <div class="stage"><div class="gbg center"><div class="hero">${I.emptyPin}</div>
-      <div class="ttl2">Where else should ads appear?</div>
-      <div class="sub2">Search a place, use current location, or drop a pin. Blip suggests a radius for each.</div>
+    <div class="stage"><div class="gbg"><div class="hero">${I.emptyPin}</div>
+      <div class="ttl2">Where else should your ads appear?</div>
+      <div class="sub2">Pick the places you want to reach. Blip runs your ad across the best-performing signs in each.</div>
       ${startBlock()}<div class="lim">${plural(MAX-S.areas.length,'more area')} can be added.</div></div></div>`;
 }
 function matches(q){q=q.trim().toLowerCase(); if(!q) return []; return P.filter(p=>p.name.toLowerCase().startsWith(q)||p.name.toLowerCase().includes(' '+q)).slice(0,6);}
@@ -406,13 +408,13 @@ function vEdit(){
 function vPin(){
   const {mode,picked}=S.search;
   const lbl=mode==='change'?'Use this spot':(mode==='add'&&picked.length?'Add '+plural(picked.length+1,'area'):'Add area');
-  return `<div class="head"><button class="x bk" data-act="pinBack">‹</button><span class="ttl">Drop a pin</span><span></span></div>
+  return `<div class="head"><button class="x" data-act="pinBack">✕</button><span class="ttl">Drop a pin</span><span></span></div>
     <div class="stage">
       <div id="map"></div>
       <div class="bigpin" id="bigpin">${I.bigpin}</div>
-      ${mode==='pin'?`<div class="mapsearch"><div class="fld"><span class="lic">${I.search}</span><input id="mq" autocomplete="off" placeholder="Search a city, address, or ZIP"></div><div class="reslist" id="mres"></div></div>`:''}
+      ${mode==='pin'?`<div class="mapsearch"><div class="fld"><span class="lic">${I.search}</span><input id="mq" autocomplete="off" placeholder="Search to move the map"></div><div class="reslist" id="mres"></div></div>`:''}
       <div class="zoom${mode==='pin'?' low':''}"><button data-act="zin">+</button><button data-act="zout">−</button></div>
-      <div class="maphint" id="hint">Move the map to adjust</div>
+      <div class="maphint" id="hint">Move the map to place the pin</div>
       <div class="pincard"><div class="pt" id="pt">Finding signs…</div><div class="ps" id="ps">&nbsp;</div><button class="btn full off" id="pinAdd" data-act="pinAdd">${lbl}</button><div class="nearby" id="nearby"></div><div class="pinnone" id="pinNone" hidden><button class="btn full" data-act="pinBack">${mode==='pin'?'Go back':'Back to search'}</button></div></div>
     </div>`;
 }
@@ -496,7 +498,7 @@ function updatePin(){
   const far=map.getZoom()<PINZ;
   document.getElementById('bigpin').classList.toggle('hide',far);
   const hint=document.getElementById('hint');
-  hint.textContent=far?'Tap the map to drop a pin':'Move the map to adjust';
+  hint.textContent=far?'Tap the map to drop a pin':'Move the map to place the pin';
   hint.classList.toggle('gone',!far&&hintDone);
   if(far){
     pinNow=null;pinR=null;
@@ -515,7 +517,7 @@ function updatePin(){
   document.getElementById('pt').textContent=none?'No signs near this spot':info.name;
   const nb=none?nearbyPlaces(c.lat,c.lng):{kind:'near',list:[]}, near=nb.list;
   document.getElementById('nearby').innerHTML=near.map(p=>`<button class="nrow" data-act="goNear" data-id="${p.id}"><span class="api">${I.pin}</span><span class="nm"><b>${esc(p.name)}</b><span>${p.d.toLocaleString()} mi away · ${cnt(p,p.sug)} signs</span></span><span class="chev">›</span></button>`).join('');
-  document.getElementById('ps').innerHTML=none?(nb.kind==='near'?`Nothing within ${r||50} mi of ${where}. Nearby places with signs:`:`Nothing within 50 mi of ${where}. Closest major areas with signs:`):`${n} signs in ${r} mi · Suggested radius`;
+  document.getElementById('ps').innerHTML=none?(nb.kind==='near'?'Nearby areas with signs':'Closest areas with signs'):`${r} mi · Suggested radius<br>Up to <b>${n}</b> signs`;
   document.getElementById('pinAdd').classList.toggle('off',none);
   document.getElementById('pinAdd').hidden=none;document.getElementById('pinNone').hidden=!none;
 }
