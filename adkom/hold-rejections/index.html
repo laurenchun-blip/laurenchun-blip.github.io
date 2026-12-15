@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hold rejections · prototypes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+<link rel="stylesheet" href="shared.css">
+<style>
+  body { background: #f6f7f9; }
+  main { max-width: 780px; margin: 0 auto; padding: 56px 24px 80px; }
+  .eyebrow { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: rgba(0,0,0,.5); margin: 0 0 8px; }
+  h1 { font-size: 32px; line-height: 1.2; margin: 0 0 12px; }
+  .lede { font-size: 16px; line-height: 1.6; color: rgba(0,0,0,.7); margin: 0 0 6px; }
+  .scope { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 32px; padding: 6px 14px; background: #fff; border: 1px solid rgba(0,0,0,.08); border-left: 3px solid #3e86b4; border-radius: 8px; font-size: 14px; line-height: 1.45; color: rgba(0,0,0,.7); }
+  .scope p { margin: 0; }
+  hr.divider { border: 0; border-top: 1px solid rgba(0,0,0,.12); margin: 0 0 32px; }
+  .scope strong { color: rgba(0,0,0,.87); }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
+  .card {
+    display: flex; flex-direction: column; gap: 12px;
+    background: #fff; border-radius: 12px; padding: 24px;
+    border: 1px solid rgba(0,0,0,.08); text-decoration: none; color: inherit;
+    transition: box-shadow .15s, transform .15s;
+  }
+  .card:hover { box-shadow: 0 8px 28px rgba(0,0,0,.1); transform: translateY(-2px); }
+  .card .tag { align-self: flex-start; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; color: #fff; }
+  .card.op .tag { background: #3e86b4; }
+  .card.ad .tag { background: #00897b; }
+  .card h2 { margin: 0; font-size: 20px; }
+  .card p { margin: 0; line-height: 1.55; color: rgba(0,0,0,.7); }
+  .card ul { margin: 0; padding-left: 18px; line-height: 1.7; color: rgba(0,0,0,.7); font-size: 14px; }
+  .card .go { margin-top: auto; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; }
+  .card .go u { text-decoration: underline; text-underline-offset: 3px; }
+  .card .go .mi { text-decoration: none; font-size: 18px; }
+  .card.op .go { color: #2f6f99; }
+  .card.ad .go { color: #00796b; }
+  .how { margin-top: 40px; padding: 20px 24px; background: #fff; border-radius: 12px; border: 1px solid rgba(0,0,0,.08); font-size: 14px; line-height: 1.6; color: rgba(0,0,0,.7); }
+  .how h3 { margin: 0 0 10px; font-size: 15px; color: rgba(0,0,0,.87); }
+  .how ul { margin: 0; padding-left: 18px; }
+  .how li { margin: 0 0 8px; }
+  .how li:last-child { margin: 0; }
+  .fab-demo { display: inline-flex; align-items: center; gap: 4px; vertical-align: middle; padding: 3px 10px 3px 8px; border-radius: 999px; background: #202124; color: #fff; font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .fab-demo .mi { font-size: 15px; }
+</style>
+</head>
+<body>
+<main>
+  <p class="eyebrow">Prototype</p>
+  <h1>Hold rejections</h1>
+  <p class="lede">How a sign owner explains a rejected hold, and what the Adkom team sees next.</p>
+  <div class="scope"><p><strong>A quick fix, not a redesign.</strong> It builds on today’s reject dialog and holds page, so it’s a lighter lift to build.<br>A complete redesign can come later.</p></div>
+  <hr class="divider">
+
+  <div class="cards">
+    <a class="card op" href="operator.html">
+      <span class="tag">Sign owners · Operator</span>
+      <h2>Reject a hold</h2>
+      <ul>
+        <li>Pick a reason and the dates it’s unavailable</li>
+        <li>Offer other dates or a rate you’d accept</li>
+        <li>Suggest replacement signs</li>
+      </ul>
+      <span class="go"><u>Operator prototype</u> <span class="mi">arrow_forward</span></span>
+    </a>
+    <a class="card ad" href="adkom.html">
+      <span class="tag">Adkom team</span>
+      <h2>See the response</h2>
+      <ul>
+        <li>See why a sign was rejected</li>
+        <li>Keep or release replacement signs</li>
+        <li>Accept a counter-rate</li>
+      </ul>
+      <span class="go"><u>Adkom prototype</u> <span class="mi">arrow_forward</span></span>
+    </a>
+  </div>
+
+  <div class="how">
+    <h3>How to use these</h3>
+    <ul>
+      <li>Tap <span class="fab-demo"><span class="mi">tune</span>Scenarios</span> in the bottom-left corner to jump to a situation or start over.</li>
+      <li>Send a response in Operator, then open Adkom to see it.</li>
+      <li>Works on desktop and phone.</li>
+      <li>Sample data only. Nothing leaves your browser.</li>
+    </ul>
+  </div>
+</main>
+</body>
+</html>

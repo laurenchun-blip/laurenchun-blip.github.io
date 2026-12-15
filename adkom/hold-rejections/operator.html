@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Operator · Reject a hold (prototype)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+<link rel="stylesheet" href="shared.css">
+<link rel="stylesheet" href="operator.css">
+</head>
+<body>
+<header class="appbar">
+  <span class="mi">menu</span>
+  <h1>Holds</h1>
+  <div class="acct">
+    <span><span class="mi">storefront</span>Maggie Media</span>
+    <span class="who"><span class="mi">person</span>Sign owner</span>
+  </div>
+</header>
+
+<div class="layout">
+  <nav class="sidenav" aria-label="Main">
+    <a href="#"><span class="mi">dashboard</span>Dashboard</a>
+    <a href="#"><span class="mi">gavel</span>Ads Moderation</a>
+    <a href="#"><span class="mi">paid</span>Revenue Sources</a>
+    <a href="#" class="sub"><span class="mi">layers</span>Adkom</a>
+    <a href="#" class="sub2"><span class="mi">event_available</span>Availability</a>
+    <a href="#" class="sub2 active"><span class="mi">call_split</span>Hold</a>
+    <a href="#" class="sub2"><span class="mi">description</span>Contract</a>
+    <a href="#" class="sub2"><span class="mi">image</span>Creative</a>
+    <a href="#"><span class="mi">storefront</span>Marketplace</a>
+    <a href="#"><span class="mi">settings</span>Organization</a>
+  </nav>
+
+  <main class="main">
+    <div class="page-head">
+      <h2>Adkom Test 11</h2>
+      <p>Client · 10k Projects · Requested 07/01 – 11/30/2026</p>
+    </div>
+    <p class="section-title">Current holds · <span id="holdCount">2</span></p>
+
+    <table class="holds-table" aria-label="Current holds">
+      <thead>
+        <tr><th>Sign</th><th>Media type</th><th>Dates</th><th>Rate / 4 wk</th><th>Total</th><th>Decision *</th></tr>
+      </thead>
+      <tbody id="holdRows"></tbody>
+    </table>
+    <div class="hold-cards" id="holdCards"></div>
+  </main>
+</div>
+
+<div class="bottombar">
+  <span class="progress" id="progress">0 of 2 decided</span>
+  <button class="btn btn-primary" id="continueBtn" disabled>Continue</button>
+</div>
+
+<!-- Reject hold dialog / full-screen overlay on phones -->
+<div class="scrim" id="scrim" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlgTitle">
+    <div class="dlg-head">
+      <div class="thumb"></div>
+      <div class="titles">
+        <h2 id="dlgTitle">Reject hold</h2>
+        <p id="dlgSub"></p>
+      </div>
+      <button class="icon-btn" id="closeBtn" aria-label="Close"><span class="mi">close</span></button>
+    </div>
+    <div class="dlg-body" id="dlgBody"></div>
+    <div class="dlg-footer" id="dlgFooter"></div>
+  </div>
+</div>
+
+<div class="snackbar" id="snackbar" role="status" hidden>
+  <p id="snackText"></p>
+  <a id="snackAction" class="snack-action" href="adkom.html#operator" hidden>See it in Adkom</a>
+  <button id="snackClose" aria-label="Dismiss"><span class="mi">close</span></button>
+</div>
+
+<button class="proto-fab" id="protoFab" aria-expanded="false" aria-controls="protoPanel"><span class="mi">tune</span>Scenarios</button>
+<div class="proto-panel" id="protoPanel" hidden>
+  <h2>Operator prototype</h2>
+  <p>Jump to a situation, or start fresh and click Reject on Sign 11. Whatever you send shows up in the Adkom prototype.</p>
+  <div class="proto-group">
+    <div class="proto-label">Start from</div>
+    <div id="presetList"></div>
+  </div>
+  <div class="proto-group">
+    <div class="proto-label">When the sign owner clicks Send</div>
+    <div id="resultList"></div>
+  </div>
+  <div class="proto-links"><a href="index.html">All prototypes</a><a href="adkom.html">Adkom side</a></div>
+</div>
+
+<script src="operator.js"></script>
+</body>
+</html>

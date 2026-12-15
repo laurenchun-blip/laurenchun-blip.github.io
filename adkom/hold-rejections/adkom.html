@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Adkom · Hold responses (prototype)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+<link rel="stylesheet" href="shared.css">
+<link rel="stylesheet" href="adkom.css">
+</head>
+<body>
+<header class="appbar">
+  <div class="row">
+    <span class="mi">menu</span>
+    <h1>Adkom Test 11</h1>
+    <div class="acts">
+      <span class="ic-only"><span class="mi">save</span><span class="lbl">Save</span></span>
+      <span><span class="mi">add_circle</span><span class="lbl">Add signs</span></span>
+      <span><span class="mi">person</span><span class="lbl">Adkom team</span></span>
+    </div>
+  </div>
+</header>
+<nav class="tabs" aria-label="Campaign">
+  <a href="#">Details <span class="mi">check</span></a>
+  <a href="#">Packages</a>
+  <a href="#">Inventory <span class="mi">check</span></a>
+  <a href="#">Availability <span class="mi">check</span></a>
+  <a href="#" class="active" aria-current="page">Holds <span class="mi">check</span></a>
+  <a href="#">Client Contract</a>
+  <a href="#">Sign Owner Contract</a>
+  <a href="#">Spreadsheet</a>
+  <a href="#">Creatives</a>
+  <a href="#">POP</a>
+</nav>
+
+<div class="wrap">
+  <div class="live-note" id="liveNote" role="status" hidden></div>
+  <section class="panel summary" aria-label="Summary" id="summary"></section>
+  <div class="toolbar">
+    <button class="btn btn-teal" id="expandAll"><span class="mi">unfold_more</span>Expand All</button>
+    <button class="btn btn-teal" id="collapseAll"><span class="mi">unfold_less</span>Collapse All</button>
+  </div>
+  <div id="owners"></div>
+</div>
+
+<div class="scrim" id="scrim" hidden><div class="modal" id="modal" role="dialog" aria-modal="true"></div></div>
+
+<div class="snackbar" id="snackbar" role="status" hidden>
+  <p id="snackText"></p>
+  <button id="snackClose" aria-label="Dismiss"><span class="mi">close</span></button>
+</div>
+
+<button class="proto-fab" id="protoFab" aria-expanded="false" aria-controls="protoPanel"><span class="mi">tune</span>Scenarios</button>
+<div class="proto-panel" id="protoPanel" hidden>
+  <h2>Adkom prototype</h2>
+  <p>Pick what the sign owner (Maggie Media) sent back for Sign 11.</p>
+  <div class="proto-group">
+    <div class="proto-label">Sign owner’s answer</div>
+    <div id="scenarioList"></div>
+  </div>
+  <div class="proto-links"><a href="index.html">All prototypes</a><a href="operator.html">Operator side</a></div>
+</div>
+
+<script src="adkom.js"></script>
+</body>
+</html>
