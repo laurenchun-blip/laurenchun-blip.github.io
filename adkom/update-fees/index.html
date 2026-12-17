@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Update Fees v2 – Spring 2027 – Coastal Credit Union</title>
+<!--
+  PROPOSED redesign of the proposal ⋮ → "Update Fees" dialog (ACME-5643, design ticket ACME-5665).
+  Direction 2026-12-17 ("All + groups", static sheet: all-and-groups.html):
+    • tabs: "All (n)" first, then one tab per group of signs with its own fees, "+ Add group" at the right
+    • tabs show the name and a muted sign count; group tabs open with a line naming their signs and what differs
+      (removing a group is the "Remove …" button inside its tab)
+    • two sections with matching titles (mixed style, sheet: agency-fees-d-vs-mixed.html):
+        "Agency fees" — outlined box; Tech Fee (+ Talon Fee on Talon proposals), no on/off; value first at 16px,
+          rate type to its right in grey
+        "Other fees and commission" — plain list: checkbox + name · rate · ✎; Commission is a row, checked + locked
+      ✎ opens a detail row (Fixed/Percentage/Tiered + rate or compact tier table)
+    • a change: teal dot after the name, new value in medium weight, original in grey underneath
+      (struck through on All; "All: …" on a group, since the other signs still pay it)
+    • the agency (subheader) decides Tech Fee vs Tech Fee WPP, and adds Talon Fee for Talon
+    • Commission: proposal-wide only (calculated last); edited on All, read-only on group tabs
+    • checkboxes use the primary teal like the radios (the product's checkboxes are green-accent)
+    • + Add group: step 1 pick signs → name opens in edit mode (text selected), never required.
+      Default name = the sign ID for one sign, "Group N" for several. Fees start as a copy of All.
+    • Cancel + Save; footer counts changes; snackbar "Fees saved · …" (Save only saves; it doesn't re-send the proposal)
+  Base page = ../proposal-edit/index.html (the current-product replica, left untouched).
+
+  URL: ?view=fees (default) | menu | none
+       &state=group   → proposal already has Group 1 (BD-208, BD-211)
+       &manage=0      → user who can't manage protected fees (default here: can)
+       &agency=wpp    → proposal whose Agency Parent is WPP Media (Tech Fee WPP applies instead of Tech Fee)
+       (the Agency switcher at the bottom left sets &agency)
+       &agency=talon  → Talon proposal: Talon Fee (2.5%) is added on top of Tech Fee; other agencies never see it
+  Fees are the real production setup (../fees.js, read 2026-12-09); signs, owners and the proposal are invented.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="material.css">
+<script src="fees.js"></script>
+<style>
+  /* ---- page (same as ../proposal-edit) ---- */
+  .outlet { display: flex; flex-direction: column; }
+  .tab-body { flex: 1 1 0; min-height: 0; overflow: auto; }
+  .details { margin: 16px; }
+  .details .field { display: block; }
+  .name { position: relative; display: flex; align-items: center; }
+  .proposal-icon { width: 128px; height: 128px; margin-right: 16px; flex: none; border-radius: 50%; background: #eeeeee; display: flex; align-items: center; justify-content: center; color: var(--color-text-disabled); }
+  .proposal-icon .material-icons { font-size: 56px; }
+  .name .mini-fab { position: absolute; top: -16px; left: 104px; }
+  .name .field { flex: 1 1 auto; }
+  .name .field input { font-size: 24px; line-height: 32px; }
+  .row { display: grid; grid-template-columns: auto auto; column-gap: 16px; align-items: center; }
+  .three-columns { display: grid; grid-template-columns: 1fr 1fr 1fr; column-gap: 16px; }
+  .industry { margin-left: 4px; margin-bottom: 4px; }
+
+  /* ---- dialog ---- */
+  .dialog.fees-dialog { width: 620px; max-width: calc(100vw - 32px); padding: 0; }
+  .dlg-title { padding: 20px 24px 0; flex: none; }
+  .dlg-title h2 { margin: 0; font: var(--text-dialog-title); }
+  .dlg-sub { display: block; margin-top: 2px; color: var(--color-text-secondary); }
+  .fees-dialog .dialog-content { padding: 24px 24px 8px; max-height: none; flex: 1 1 auto; min-height: 0; }
+  .dialog-actions.split { padding: 8px 16px 8px 24px; border-top: 1px solid var(--color-divider); min-height: 60px; flex: none; }
+  .change-count { color: var(--color-text-secondary); }
+  .primary-text { color: var(--color-primary) !important; }
+
+  /* tabs: the page's mat-tab-group look */
+  .dtabs { display: flex; align-items: flex-end; border-bottom: 1px solid var(--color-divider); padding: 0 8px 0 24px; margin-top: 12px; flex: none; gap: 8px; }
+  .dtabs-strip { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; min-width: 0; margin-left: -12px; }
+  .dtab { position: relative; height: 48px; padding: 0 12px; min-width: 64px; justify-content: center; display: inline-flex; align-items: center; gap: 8px; font: 500 14px/20px var(--font-family); color: var(--color-text-secondary); white-space: nowrap; border: 0; background: transparent; cursor: pointer; flex: none; }
+  .dtab:hover { background: rgba(0,0,0,.04); }
+  .dtab.active { color: var(--color-text); }
+  .dtab.active::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--color-primary); }
+  .dtab .tname { max-width: 180px; overflow: hidden; text-overflow: ellipsis; }
+  .cnt { font: 400 14px/20px var(--font-family); color: var(--color-text-disabled); }
+  .foot-remove { margin-left: -8px; }
+  .dtab.active .cnt { color: var(--color-text-secondary); }
+  .add-tab { margin-left: auto; align-self: center; color: var(--color-primary); flex: none; }
+  .add-tab .material-icons { font-size: 20px !important; }
+
+  /* summary line */
+  .sum { display: flex; align-items: center; gap: 12px; padding: 8px 4px 8px 12px; border: 1px solid var(--color-divider); border-radius: 4px; margin-bottom: 4px; background: #fafafa; min-height: 52px; }
+  .sum .ic { color: var(--color-text-secondary); font-size: 20px; }
+  .sum-tx { flex: 1; min-width: 0; }
+  .sum-t { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sum-m { font-size: 13px; line-height: 18px; color: var(--color-text-secondary); }
+  .sum-m a, .lnk { color: var(--color-primary); font-weight: 500; cursor: pointer; text-decoration: none; }
+
+  /* group subheader note */
+  .group-note { margin: 4px 0 16px; }
+  .gn-line { display: flex; align-items: baseline; gap: 0; font: 500 14px/20px var(--font-family); color: var(--color-text); }
+  .gn-signs { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .gn-owner { font-weight: 400; color: var(--color-text-secondary); white-space: nowrap; }
+  .gn-change { margin-left: auto; padding-left: 16px; font-size: 14px; white-space: nowrap; }
+  .gn-diff { font: var(--text-caption); color: var(--color-text-secondary); margin-top: 2px; }
+
+  /* name field */
+  .name-field .icon-suffix { color: var(--color-text-secondary); font-size: 20px !important; }
+  .name-field.focused .icon-suffix { color: var(--color-primary); }
+  .name-field .subscript { height: auto; min-height: 4px; padding: 4px 16px 4px; font: var(--text-caption); color: var(--color-text-secondary); }
+
+  /* signs field + dropdown (mat-select multiple, in flow) */
+  .signs-field .box { cursor: pointer; }
+  .signs-field .value { color: var(--color-text); }
+  .signs-field .ph { color: var(--color-text-secondary); }
+  .select-panel { margin: -16px 0 12px; background: #fff; border-radius: 4px; box-shadow: var(--elev-8); padding: 6px 0 0; position: relative; z-index: 2; }
+  .select-panel .opts { max-height: 300px; overflow: auto; }
+  .optgroup { padding: 0 16px; height: 44px; width: 100%; display: flex; align-items: center; gap: 14px; border: 0; border-top: 1px solid var(--color-divider); background: transparent; cursor: pointer; text-align: left; font: 500 14px/20px var(--font-family); color: var(--color-text); }
+  .optgroup:first-child { border-top: 0; }
+  .optgroup:hover:not(:disabled) { background: rgba(0,0,0,.04); }
+  .optgroup:disabled { cursor: default; color: var(--color-text-secondary); }
+  .optgroup:disabled .pseudo { opacity: .45; }
+  .optgroup .opt-meta { margin-left: auto; }
+  .mat-option { height: 44px; display: flex; align-items: center; padding: 0 16px 0 24px; gap: 14px; cursor: pointer; width: 100%; border: 0; background: transparent; font: inherit; color: inherit; text-align: left; }
+  .mat-option:hover:not(:disabled) { background: rgba(0,0,0,.04); }
+  .mat-option.selected { background: rgba(0,0,0,.04); }
+  .mat-option:disabled { opacity: .45; cursor: default; }
+  .pseudo { width: 18px; height: 18px; border: 2px solid var(--color-control-border); border-radius: 2px; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+  .pseudo .material-icons { font-size: 14px; color: #fff; display: none; }
+  .pseudo.on { background: var(--color-primary); border-color: var(--color-primary); }
+  .pseudo.on .material-icons { display: block; }
+  .pseudo.mixed { background: var(--color-primary); border-color: var(--color-primary); }
+  .pseudo.mixed::after { content: ""; width: 10px; height: 2px; background: #fff; }
+  .opt-main { flex: 1; } .opt-main b { font-weight: 500; }
+  .opt-meta { font: var(--text-caption); color: var(--color-text-secondary); }
+  .panel-foot { display: flex; justify-content: flex-end; gap: 4px; padding: 4px 8px; border-top: 1px solid var(--color-divider); }
+  .panel-foot .text-btn { color: var(--color-primary); }
+  .panel-foot .text-btn:disabled { color: var(--color-text-disabled); cursor: default; }
+  .ghost { opacity: .35; pointer-events: none; }
+
+  /* fee table (Holds-style mat-table, dense) */
+  .fee-table { width: 100%; border-spacing: 0; }
+  .fee-table th { text-align: left; font: var(--text-table-header); color: var(--color-text-secondary); height: 36px; border-bottom: 1px solid var(--color-divider); padding: 0 8px; }
+  .fee-table th:first-child { padding-left: 4px; }
+  .fee-table td { border-bottom: 1px solid var(--color-divider); padding: 2px 8px; vertical-align: middle; height: 44px; }
+  .fee-table td.c-name { width: 44%; padding-left: 0; }
+  .fee-table td.c-name .checkbox { margin-left: -8px; }
+  .fee-table .checkbox .ctl { width: 36px; height: 36px; }
+  .fee-table td.c-act { width: 44px; text-align: right; padding-right: 0; }
+  .rate { color: var(--color-text); }
+  .sub { font: var(--text-caption); color: var(--color-text-secondary); margin-top: 1px; }
+  .fee.off .rate, .fee.off .lbl { color: var(--color-text-disabled); }
+  .fee.off.chg .lbl { color: var(--color-text); }
+  .icon-btn.edit { color: var(--color-text-secondary); width: 36px; height: 36px; }
+  .icon-btn.edit .material-icons { font-size: 20px; }
+  .lock { color: var(--color-text-disabled); font-size: 20px !important; margin-right: 8px; }
+  .fee.open td { border-bottom: 0; background: #fafafa; }
+  .detail td { background: #fafafa; padding: 0 12px 16px 36px; height: auto; }
+  .detail .radio-group { margin-left: -10px; }
+  .detail .field { max-width: none; }
+
+  .tiers { border: 1px solid var(--color-divider); border-radius: var(--radius-sm); background: #fff; max-height: 264px; overflow: auto; }
+  .tiers table { width: 100%; border-spacing: 0; }
+  .tiers th { position: sticky; top: 0; background: #fff; text-align: left; font: var(--text-table-header); color: var(--color-text-secondary); height: 36px; padding: 0 12px; border-bottom: 1px solid var(--color-divider); z-index: 1; }
+  .tiers td { height: 36px; padding: 0 12px; border-bottom: 1px solid var(--color-divider); }
+  .tiers tr:last-child td { border-bottom: 0; }
+  .tiers .cell { display: flex; align-items: center; gap: 2px; }
+  .tiers .pre, .tiers .post { color: var(--color-suffix); }
+  .tiers input { width: 100%; border: 0; border-bottom: 1px solid transparent; background: transparent; font: var(--text-body); color: var(--color-text); padding: 4px 0; outline: 0; }
+  .tiers input:hover { border-bottom-color: var(--color-field-line); }
+  .tiers input:focus { border-bottom: 2px solid var(--color-primary); padding-bottom: 3px; }
+  .tiers input[readonly] { border-bottom-color: transparent !important; color: var(--color-text-secondary); }
+  .tiers tr.chg input[data-k="rate"] { font-weight: 500; }
+  .tiers .was { font: var(--text-caption); color: var(--color-text-secondary); white-space: nowrap; margin-left: 8px; }
+  .tiers td.act { width: 76px; text-align: right; white-space: nowrap; padding: 0 4px; }
+  .tiers .icon-btn { width: 32px; height: 32px; color: var(--color-text-secondary); }
+  .tiers .icon-btn .material-icons { font-size: 18px; }
+
+  .fee-name { display: inline-block; padding-left: 32px; font: 400 14px/20px var(--font-family); color: var(--color-text); }
+
+  /* Sections: matching titles; agency fees outlined, value first at 16px with the type beside it */
+  .sec-h { font: 500 14px/20px var(--font-family); color: var(--color-text); margin: 4px 0 8px 4px; }
+  /* A group's Signs section: same title style as the fee sections, a plain list of its signs */
+  /* Group header (direction D): name + ✎, then a one-line summary of its signs with Change signs */
+  .h-name { display: flex; align-items: center; gap: 4px; min-height: 32px; margin: 0 0 4px 4px; }
+  .h-name .gname { font: 500 16px/24px var(--font-family); color: var(--color-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .h-name.renaming { padding-right: 4px; }
+  .icon-btn.sm { width: 32px; height: 32px; }
+  .icon-btn.sm .material-icons { font-size: 18px; color: var(--color-text-secondary); }
+  .sum-line { display: flex; align-items: baseline; gap: 16px; margin: 0 0 24px 4px; color: var(--color-text-secondary); }
+  .sum-line .sum-txt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sum-line .ids { color: var(--color-text); }
+  .sum-line .lnk { margin-left: auto; font: 500 14px/20px var(--font-family); white-space: nowrap; }
+  .h-name + .signs-field { margin-top: 12px; }
+  .grp-h { display: flex; align-items: baseline; gap: 8px; min-height: 32px; margin: 0 0 4px 4px; }
+  .grp-h .gname { font: 500 16px/24px var(--font-family); color: var(--color-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .grp-h .cnt { white-space: nowrap; }
+  .grp-acts { margin-left: auto; display: flex; gap: 20px; white-space: nowrap; }
+  .grp-acts .lnk { font: 500 14px/20px var(--font-family); }
+  .grp-h.renaming { align-items: center; }
+  .hdr-input { flex: 1; min-width: 0; font: 500 16px/24px var(--font-family); color: var(--color-text); border: 0; border-bottom: 2px solid var(--color-primary); background: transparent; padding: 2px 0; outline: 0; }
+  .sec-row { display: flex; align-items: baseline; justify-content: space-between; }
+  .sec-row .cnt { margin-left: 4px; }
+  .sec-row .lnk { font: 500 14px/20px var(--font-family); }
+  .sign-list { margin-bottom: 20px; }
+  .sign-list td { height: 40px; }
+  .sign-list td.sl-id { width: 88px; padding-left: 4px; color: var(--color-text); white-space: nowrap; }
+  .sign-list td.sl-loc { color: var(--color-text); }
+  .sign-list tr.sl-more td { height: 36px; padding-left: 0; }
+  .sl-toggle { display: inline-flex; align-items: center; gap: 4px; border: 0; background: transparent; padding: 0 8px 0 0; cursor: pointer; font: 500 13px/18px var(--font-family); color: var(--color-text-secondary); }
+  .sl-toggle:hover { color: var(--color-text); }
+  .sl-toggle .material-icons { font-size: 20px; }
+  .sign-list td.sl-own { text-align: right; color: var(--color-text-secondary); white-space: nowrap; padding-right: 0; }
+  .agency-box { border: 1px solid var(--color-divider); border-radius: 4px; padding: 0 16px; margin-bottom: 20px; }
+  .fee-table.big > tbody > tr > td { height: 60px; }
+  .fee-table.big > tbody > tr.detail > td { height: auto; }
+  .fee-table.big tr.fee:last-child td, .fee-table.big tr.detail:last-child td { border-bottom: 0; }
+  .fee-table.big .fee-name { font: 400 16px/24px var(--font-family); padding-left: 0; }
+  .fee-table.big td.c-rate { width: 58%; }
+  .fee-table.big .fee.open td, .fee-table.big .detail td { background: transparent; }
+  .fee-table.big .detail td { padding: 0 0 16px; }
+  .fee-table.big .tiers { background: transparent; border: 0; border-radius: 0; }
+  .fee-table.big .tiers th { background: #fff; }
+  .val { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .val .v { font: 400 16px/24px var(--font-family); color: var(--color-text); }
+  .fee.chg .val .v { font-weight: 500; }
+  .val .k { font: 400 13px/18px var(--font-family); color: var(--color-text-secondary); }
+  .fee-table.plain { border-top: 1px solid var(--color-divider); }
+
+  /* Changes */
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--color-primary); margin-left: 8px; vertical-align: middle; position: relative; top: -1px; }
+  .rate.new { font-weight: 500; color: var(--color-text) !important; }
+  .orig { font: var(--text-caption); color: var(--color-text-secondary); margin-top: 1px; }
+  .strike { text-decoration: line-through; }
+
+  /* Commission: checked and locked */
+  .checkbox.locked { cursor: default; }
+  .checkbox.locked input:checked + .ctl .box { background: rgba(0,0,0,.38); border-color: transparent; }
+  .fee.comm .lbl { color: var(--color-text) !important; }
+  .commission.chg .field .box::after { background: var(--color-primary); }
+  .was-line { font: var(--text-caption); color: var(--teal-700); margin: -16px 0 4px 16px; }
+  .hint { margin: 8px 0 0; font-size: 13px; color: var(--color-text-secondary); }
+  .warn-text { color: var(--color-warn) !important; margin: 8px 0 4px -8px; }
+  .warn-text .material-icons { font-size: 20px !important; }
+
+  .change-count { white-space: nowrap; }
+  .foot-remove { min-width: 0; }
+  .foot-remove .rm-long { max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .foot-remove .rm-short { display: none; }
+  #footLeft { min-width: 0; display: flex; }
+  /* Narrow windows (the dialog as an overlay at ~500px): icon-only Add group, short Remove label,
+     room under the dialog for the prototype's agency switcher */
+  @media (max-width: 600px) {
+    .add-tab .add-lbl { display: none; }
+    .add-tab { min-width: 40px; padding: 0 8px; }
+    .foot-remove .rm-long { display: none; }
+    .foot-remove .rm-short { display: inline; }
+    .backdrop { padding: 16px 0 64px; }
+    .fees-dialog .dialog-content { padding: 20px 16px 8px; }
+    .dtabs { padding-left: 16px; }
+    .dlg-title { padding-left: 16px; padding-right: 16px; }
+    body .scenario { left: 8px; bottom: 12px; }
+  }
+  .scenario { position: fixed; left: 16px; bottom: 16px; z-index: 50; display: flex; align-items: center; gap: 2px; padding: 4px; background: #263238; border-radius: 20px; box-shadow: var(--elev-8); font: 500 13px/18px var(--font-family); }
+  .scenario .sc-h { color: rgba(255,255,255,.6); padding: 0 8px 0 10px; text-transform: uppercase; letter-spacing: .06em; font-size: 11px; }
+  .scenario a { color: rgba(255,255,255,.87); text-decoration: none; padding: 6px 12px; border-radius: 16px; cursor: pointer; }
+  .scenario a:hover { background: rgba(255,255,255,.1); }
+  .scenario a[aria-current] { background: #fff; color: #263238; }
+  .snackbar { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 16px); opacity: 0; transition: opacity .15s, transform .15s; min-width: 344px; max-width: calc(100vw - 32px); padding: 14px 16px; background: #323232; color: rgba(255,255,255,.87); border-radius: var(--radius-sm); box-shadow: var(--elev-8); z-index: 30; pointer-events: none; }
+  .snackbar.show { opacity: 1; transform: translate(-50%, 0); }
+  /* One control colour: checkboxes use the primary teal, like the radio buttons (the product's checkboxes use the green accent). */
+  .checkbox input:checked + .ctl .box { background: var(--color-primary); border-color: var(--color-primary); }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="toolbar">
+    <button class="icon-btn" id="menuBtn" aria-label="Toggle navigation menu"><span class="material-icons">menu</span></button>
+    <span class="title" id="pageTitle">Spring 2027 – Coastal Credit Union</span>
+    <span class="toolbar-slot">
+      <button class="text-btn" disabled><span class="material-icons">save</span>Save</button>
+      <button class="text-btn"><span class="material-icons">add_circle</span>Add signs</button>
+      <button class="icon-btn" id="moreBtn" aria-label="More actions" aria-haspopup="menu"><span class="material-icons">more_vert</span></button>
+    </span>
+    <button class="text-btn" aria-label="User menu">
+      <span class="material-icons">person</span>
+      <span class="user-name">Jordan Lee <span class="material-icons">arrow_drop_down</span></span>
+    </button>
+  </header>
+
+  <main class="outlet">
+    <div class="tabs" role="tablist">
+      <button class="pager" id="pgL" aria-label="Previous tabs"><span class="material-icons">chevron_left</span></button>
+      <div class="strip" id="strip">
+        <button class="tab active" role="tab">Details <span class="material-icons">done</span></button>
+        <button class="tab" role="tab">Packages</button>
+        <button class="tab" role="tab">Inventory <span class="material-icons">done</span></button>
+        <button class="tab" role="tab">Availability <span class="material-icons">done</span></button>
+        <button class="tab" role="tab">Holds</button>
+        <button class="tab" role="tab">Client Contract</button>
+        <button class="tab" role="tab">Sign Owner Contract</button>
+        <button class="tab" role="tab">Spreadsheet</button>
+        <button class="tab" role="tab">Street Metrics</button>
+        <button class="tab" role="tab">Photosheet</button>
+        <button class="tab" role="tab">Spec Sheet</button>
+        <button class="tab" role="tab">History</button>
+      </div>
+      <button class="pager" id="pgR" aria-label="Next tabs"><span class="material-icons">chevron_right</span></button>
+    </div>
+    <div class="tab-body"><div class="details" id="details"></div></div>
+  </main>
+</div>
+
+<div class="scrim" id="scrim" hidden></div>
+<nav class="sidenav" id="sidenav" hidden aria-label="Navigation">
+  <div class="nav-toolbar">
+    <button class="icon-btn" id="navClose" aria-label="Close navigation menu"><span class="material-icons">arrow_left</span></button>
+    <span class="spacer"></span><span class="logo">ADKOM</span>
+  </div>
+  <h5>Support</h5>
+  <a href="#">Dashboard</a><a href="#" class="active">Proposals</a><a href="#">Inventory</a><a href="#">Spec Sheets</a>
+  <a href="#">Locations</a><a href="#">Photo Library</a><a href="#">Manage Fee</a>
+  <h5>Finance</h5>
+  <a href="#">Proposal Contracts</a><a href="#">Flights</a><a href="#">Remittances</a><a href="#">Reports</a><a href="#">Contracts</a>
+</nav>
+
+<div class="menu-scrim" id="menuScrim" hidden></div>
+<div class="menu" id="moreMenu" role="menu" hidden>
+  <button role="menuitem"><span class="material-icons">cloud_download</span>Export</button>
+  <button role="menuitem"><span class="material-icons">playlist_add</span>Quick edit inventory</button>
+  <button role="menuitem"><span class="material-icons">add_shopping_cart</span>Quick edit holds</button>
+  <button role="menuitem"><span class="material-icons">add_shopping_cart</span>Quick edit contracts</button>
+  <button role="menuitem" id="updateFeesItem"><span class="material-icons">monetization_on</span>Update Fees</button>
+  <button role="menuitem"><span class="material-icons">file_copy</span>Duplicate proposal</button>
+  <button role="menuitem"><span class="material-icons">delete</span>Cancel proposal</button>
+</div>
+
+<div class="backdrop" id="backdrop" hidden>
+  <div class="dialog fees-dialog" role="dialog" aria-modal="true" aria-labelledby="feesTitle">
+    <div class="dlg-title"><h2 id="feesTitle">Update Fees</h2><span class="dlg-sub" id="dlgSub"></span></div>
+    <div class="dtabs" id="dtabs"></div>
+    <div class="dialog-content" id="feesBody"></div>
+    <div class="dialog-actions split">
+      <span id="footLeft"></span>
+      <span class="spacer"></span>
+      <span class="change-count" id="changeCount"></span>
+      <button class="text-btn primary-text" id="cancelBtn">Cancel</button>
+      <button class="btn btn-primary" id="saveBtn" disabled>Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="snackbar" id="snackbar" role="status" aria-live="polite"></div>
+
+<script>
+  const params = new URLSearchParams(location.search);
+  const manageFee = params.get('manage') !== '0';
+  const AGENCY = { wpp: 'WPP Media', talon: 'Talon' }[params.get('agency')] || 'Brightline Media';
+  const PROPOSAL = 'Spring 2027 – Coastal Credit Union';
+
+  const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const field = (label, value, { suffix = '', icon = '', disabled = false, type = 'text', cls = '', attrs = '', sub = '' } = {}) => `
+    <div class="field ${disabled ? 'disabled' : ''} ${cls}"><div class="box"><label>${label}</label>
+      <input type="${type}" value="${esc(value)}" ${disabled ? 'disabled' : ''} ${attrs}>
+      ${suffix ? `<span class="suffix">${suffix}</span>` : ''}${icon ? `<span class="material-icons icon-suffix">${icon}</span>` : ''}</div>
+      <div class="subscript">${sub}</div></div>`;
+  const select = (label, text) => field(label, text, { icon: 'arrow_drop_down' });
+  const radio = (name, value, checked, label) => `
+    <label class="radio mr-2"><input type="radio" name="${name}" value="${value}" ${checked ? 'checked' : ''}>
+      <span class="ctl"><span class="ring"></span></span><span class="lbl">${label}</span></label>`;
+  const checkbox = (attrs, checked, label, disabled) => `
+    <label class="checkbox ${disabled ? 'disabled' : ''}"><input type="checkbox" ${attrs} ${checked ? 'checked' : ''} ${disabled ? 'disabled' : ''}>
+      <span class="ctl"><span class="box"><span class="material-icons">check</span></span></span><span class="lbl">${label}</span></label>`;
+
+  // ---------- Details tab (same as the replica) ----------
+  document.getElementById('details').innerHTML = `
+    <div class="name">
+      <div class="proposal-icon" aria-hidden="true"><span class="material-icons">image</span></div>
+      <button class="mini-fab" aria-label="Add"><span class="material-icons">add</span></button>
+      ${field('Name', PROPOSAL)}
+    </div>
+    ${field('Owner', 'Jordan Lee', { icon: 'face' })}
+    <div class="row">${field('Agency Parent', AGENCY)}${field('Agency Child', { 'WPP Media': 'WPP Media – South', Talon: 'Talon NY' }[AGENCY] || 'Brightline Media West')}</div>
+    <div class="row">${field('Advertiser Parent', 'Coastal Credit Union')}${field('Advertiser Child', 'Coastal CU – Gulf Region')}</div>
+    <div class="row"><div class="industry">Industry</div><br>${select('Tier 1', 'Financial Services')}${select('Tier 2', 'Credit Unions')}</div>
+    <div class="field textarea"><div class="box"><label>Description</label><textarea>Branch awareness push along the I-10 corridor.</textarea></div><div class="subscript"></div></div>
+    ${field('Date range', '3/2/2027 – 5/24/2027', { icon: 'calendar_today' })}
+    ${select('Location', 'Gulf Coast branches · 5 mi')}
+    <div class="three-columns">${field('Due Time', '05:00 PM', { icon: 'schedule' })}${select('Due Timezone', 'Central (America/Chicago)')}${field('Due Date', '1/15/2027', { icon: 'calendar_today' })}</div>
+    <div class="three-columns">${field('Created', '12/1/2026')}${field('Last modified', '12/8/2026')}${select('Status', 'Proposal Creation')}</div>`;
+
+  // ---------- Data ----------
+  const conditionMatches = (f) => {
+    if (!f.condition) return true;
+    const hit = f.condition.values.includes(AGENCY);
+    return f.condition.operator === 'IS' ? hit : !hit;
+  };
+  // Fees decided by the agency are never offered as a choice:
+  //  • Tech Fee vs Tech Fee WPP — the one that can't apply is never listed (production rule in ../fees.js).
+  //  • Talon Fee — charged on top of the Tech Fee only when the agency is Talon. PROPOSED rule: production
+  //    has no condition on it today, so it's added here, not in the shared ../fees.js. Rate = 2.5%, as seen
+  //    on a live proposal's fee list (fees.js still says Fixed $0).
+  const TALON = AGENCY === 'Talon';
+  const FEES = window.ADKOM_FEES.filter(conditionMatches).filter(f => f.id !== 'talon' || TALON)
+    .map(f => f.id === 'talon' ? { ...f, rateType: 'PERCENTAGE', rate: 0.025, addedByDefault: true } : f);
+  const AGENCY_FEE = FEES.find(f => f.condition)?.id;
+  // Primary: the agency's fees (Tech Fee, plus Talon Fee for Talon) — always charged, rate editable, no on/off.
+  // Secondary: everything else, under Advanced settings (Lauren's proposed hierarchy, Figma 2006:5642).
+  const PRIMARY = [AGENCY_FEE, TALON && 'talon'].filter(Boolean);
+  const PRIMARY_FEES = PRIMARY.map(id => FEES.find(f => f.id === id));
+  const ADV_FEES = FEES.filter(f => !PRIMARY.includes(f.id));
+  const SIGNS = [
+    { id: 'GO-1042', name: 'I-10 & Airline Hwy', owner: 'Gulfline Outdoor' },
+    { id: 'GO-1043', name: 'I-10 & Siegen Ln', owner: 'Gulfline Outdoor' },
+    { id: 'GO-1107', name: 'US-61 at Bluebonnet Blvd', owner: 'Gulfline Outdoor' },
+    { id: 'GO-1215', name: "I-12 & O'Neal Ln", owner: 'Gulfline Outdoor' },
+    { id: 'BD-208', name: 'Veterans Blvd at Causeway', owner: 'Bayou Digital' },
+    { id: 'BD-211', name: 'I-10 & Clearview Pkwy', owner: 'Bayou Digital' },
+    { id: 'BD-305', name: 'Hwy 190 at Mandeville', owner: 'Bayou Digital' },
+    { id: 'BD-318', name: 'I-12 & Hwy 21', owner: 'Bayou Digital' },
+  ];
+  const OWNERS = [...new Set(SIGNS.map(s => s.owner))];
+  const sign = (id) => SIGNS.find(s => s.id === id);
+  const clone = (o) => structuredClone(o);
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+  // Saved state. A fee config = { [feeId]: { on, rateType, rate } }.
+  let saved = {
+    all: Object.fromEntries(FEES.map(f => [f.id, { on: f.addedByDefault, rateType: f.rateType, rate: clone(f.rate) }])),
+    commission: 10,
+    groups: [],   // { id, name, auto, signs: [], fees }
+  };
+  let gid = 1;
+  if (params.get('state') === 'group') {
+    const fees = clone(saved.all);
+    fees[AGENCY_FEE] = { on: true, rateType: 'PERCENTAGE', rate: 0.25 };
+    fees.photo.on = false;
+    saved.groups.push({ id: 'g' + gid++, name: 'Group 1', auto: true, signs: ['BD-208', 'BD-211'], fees });
+  }
+
+  // ---------- Formatting ----------
+  const pct = (r) => Math.round(r * 10000) / 100;
+  const money = (n) => '$' + Number(n).toLocaleString('en-US');
+  function rateText(c) {
+    if (c.rateType === 'FIXED') return `Fixed · ${money(c.rate)}`;
+    if (c.rateType === 'PERCENTAGE') return `Percentage · ${pct(c.rate)}%`;
+    const t = c.rate, a = pct(t[0]?.rate ?? 0), b = pct(t[t.length - 1]?.rate ?? 0);
+    return `Tiered · ${t.length} tiers · ${a === b ? a + '%' : `${a}% → ${b}%`}`;
+  }
+  // Value-first split for the agency fees: "43% → 11%" + "Tiered · 20 tiers".
+  function valueKind(c) {
+    if (c.rateType === 'FIXED') return { v: money(c.rate), k: 'Fixed' };
+    if (c.rateType === 'PERCENTAGE') return { v: pct(c.rate) + '%', k: 'Percentage' };
+    const t = c.rate, a = pct(t[0]?.rate ?? 0), b = pct(t[t.length - 1]?.rate ?? 0);
+    return { v: a === b ? a + '%' : `${a}% → ${b}%`, k: `Tiered · ${t.length} tiers` };
+  }
+  const noTierCount = (txt) => txt.replace(/^Tiered · \d+ tiers · /, 'Tiered · ');
+  const shortRate = (c) => c.rateType === 'TIERED' ? rateText(c).replace(/^Tiered · \d+ tiers · /, 'tiered ') : rateText(c).replace(/^(Fixed|Percentage) · /, '');
+  const feeName = (id) => FEES.find(f => f.id === id).name;
+  function feeDiff(id, c, ref) {            // short text for one fee that differs from ref
+    if (same(c, ref)) return '';
+    if (!c.on && ref.on) return `${feeName(id)} removed`;
+    if (c.on && !ref.on) return `${feeName(id)} added`;
+    if (c.rateType === 'TIERED' && ref.rateType === 'TIERED') return `${feeName(id)} tiers changed`;
+    return `${feeName(id)} ${shortRate(c)}`;
+  }
+  const diffs = (cfg, ref) => FEES.map(f => feeDiff(f.id, cfg[f.id], ref[f.id])).filter(Boolean);
+  const signList = (ids) => ids.map(id => `${id} · ${sign(id).name}`).join(', ');
+  function ownersOf(ids) { const o = [...new Set(ids.map(id => sign(id).owner))]; return o.join(', '); }
+
+  // ---------- Dialog state ----------
+  let draft, tab = 'all', open = new Set(), picking = null, focusName = null;
+  const signsOpen = new Set();   // groups whose sign list is expanded (lists over 2 signs start collapsed)
+  const groupOf = (signId, except) => draft.groups.find(g => g.id !== except && g.signs.includes(signId));
+  const allCount = () => SIGNS.filter(s => !groupOf(s.id)).length;
+  const curGroup = () => draft.groups.find(g => g.id === tab);
+  const autoName = (g) => g.signs.length === 1 ? g.signs[0] : `Group ${draft.groups.filter(x => x.signs.length > 1 && x.id !== g.id).length + 1}`;
+
+  function changeList() {
+    const out = [];
+    diffs(draft.all, saved.all).forEach(d => out.push(`All: ${d}`));
+    if (draft.commission !== saved.commission) out.push(`Commission ${saved.commission}% → ${draft.commission}%`);
+    for (const g of draft.groups) {
+      if (!g.signs.length) continue;
+      const s = saved.groups.find(x => x.id === g.id);
+      if (!s) { const d = diffs(g.fees, draft.all); out.push(`${g.name} added${d.length ? ': ' + d.join(', ') : ''}`); continue; }
+      if (s.name !== g.name) out.push(`${s.name} renamed ${g.name}`);
+      if (!same(s.signs, g.signs)) out.push(`${g.name}: signs changed`);
+      diffs(g.fees, s.fees).forEach(d => out.push(`${g.name}: ${d}`));
+    }
+    saved.groups.filter(s => !draft.groups.some(g => g.id === s.id)).forEach(s => out.push(`${s.name} removed`));
+    return out;
+  }
+
+  // ---------- Render ----------
+  function tierTable(id, c, ref) {
+    const refT = ref && ref.rateType === 'TIERED' ? ref.rate : null;
+    const rows = c.rate.map((t, j) => {
+      const last = t.upTo === null;
+      const from = last ? (c.rate[j - 1]?.upTo ?? 0) : t.upTo;
+      const was = refT && refT[j] && (refT[j].rate !== t.rate) ? `<span class="was"><span class="strike">${pct(refT[j].rate)}%</span></span>` : '';
+      return `<tr data-j="${j}" class="${was ? 'chg' : ''}">
+        <td><div class="cell"><span class="pre">${last ? 'Above $' : '$'}</span><input type="number" data-k="upTo" value="${from}" ${last ? 'readonly' : ''} aria-label="${last ? 'Above' : 'Up to'}"></div></td>
+        <td><div class="cell"><input type="number" step="0.5" data-k="rate" value="${pct(t.rate)}" aria-label="Rate"><span class="post">%</span>${was}</div></td>
+        <td class="act">${last ? '' : `<button class="icon-btn" data-tier="add" aria-label="Add tier below"><span class="material-icons">add</span></button><button class="icon-btn" data-tier="del" aria-label="Delete tier" ${c.rate.length <= 2 ? 'disabled' : ''}><span class="material-icons">delete</span></button>`}</td>
+      </tr>`;
+    }).join('');
+    return `<div class="tiers"><table><thead><tr><th>Up to</th><th>Rate</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  }
+
+  // ref = what a change is compared with: the saved All fees on the All tab, the draft All fees on a group tab
+  // A change shows as: teal dot after the name, the new value in medium weight, and the original in grey
+  // underneath — struck through on All (it's being replaced), "All: …" on a group (other signs still pay it).
+  const DOT = '<span class="dot" title="Changed"></span>';
+  const origLine = (text, scope) => scope === 'all'
+    ? `<div class="orig"><span class="strike">${esc(text)}</span></div>`
+    : `<div class="orig">All: ${esc(text)}</div>`;
+
+  // ref = what a change is compared with: the saved All fees on the All tab, the draft All fees on a group tab
+  function feeRows(cfg, ref, scope, list) {
+    return list.map(f => {
+      const primary = PRIMARY.includes(f.id);
+      const c = cfg[f.id], r = ref[f.id], lock = f.protected && !manageFee;
+      const key = scope + ':' + f.id, isOpen = open.has(key) && c.on && !lock, chg = !same(c, r);
+      const tiersOnly = chg && c.on && r.on && c.rateType === 'TIERED' && r.rateType === 'TIERED';
+      const origText = !r.on ? 'Off' : noTierCount(rateText(r));
+      let cell;
+      if (primary) {
+        const { v, k } = valueKind(c);
+        const nTier = tiersOnly ? c.rate.filter((t, j) => !r.rate[j] || r.rate[j].rate !== t.rate || r.rate[j].upTo !== t.upTo).length + Math.max(0, r.rate.length - c.rate.length) : 0;
+        const kind = tiersOnly ? `Tiered · ${nTier || 1} tier${nTier > 1 ? 's' : ''} changed` : k;
+        cell = `<div class="val"><span class="v">${v}</span><span class="k">${kind}</span></div>${chg && !tiersOnly ? origLine(origText, scope) : ''}`;
+      } else {
+        const now = !c.on ? (chg ? 'Removed' : rateText(c)) : rateText(c);
+        cell = `<div class="rate ${chg ? 'new' : ''}">${now}</div>${!chg ? '' : tiersOnly ? '<div class="orig">Tiers changed</div>' : origLine(origText, scope)}`;
+      }
+      const label = esc(f.name) + (chg ? DOT : '');
+      const act = lock ? '<span class="material-icons lock" title="Needs permission to manage proposal fees">lock</span>'
+        : c.on ? `<button class="icon-btn edit" data-edit="${f.id}" aria-label="${isOpen ? 'Close' : 'Edit'} ${esc(f.name)}" aria-expanded="${isOpen}"><span class="material-icons">${isOpen ? 'expand_less' : 'edit'}</span></button>` : '';
+      let h = `<tr class="fee ${c.on ? '' : 'off'} ${chg ? 'chg' : ''} ${isOpen ? 'open' : ''}" data-fee="${f.id}">
+        <td class="c-name">${primary ? `<span class="fee-name">${label}</span>` : checkbox('data-on', c.on, label, lock)}</td>
+        <td class="c-rate">${cell}</td>
+        <td class="c-act">${act}</td></tr>`;
+      if (isOpen) h += `<tr class="detail" data-fee="${f.id}"><td colspan="3">
+        <div class="radio-group">${radio('rt-' + key, 'FIXED', c.rateType === 'FIXED', 'Fixed')}${radio('rt-' + key, 'PERCENTAGE', c.rateType === 'PERCENTAGE', 'Percentage')}${radio('rt-' + key, 'TIERED', c.rateType === 'TIERED', 'Tiered')}</div>
+        ${c.rateType === 'TIERED' ? tierTable(f.id, c, r) : field('Rate', c.rateType === 'PERCENTAGE' ? pct(c.rate) : c.rate, { suffix: c.rateType === 'FIXED' ? '$' : '%', type: 'number', attrs: 'data-rate' })}
+      </td></tr>`;
+      return h;
+    }).join('');
+  }
+
+  // Commission: a row like the fees, checked and locked (it can't be removed); ✎ opens the current
+  // product's Commission field. Proposal-wide only, so read-only on a group tab.
+  function commissionRow(scope) {
+    const onAll = scope === 'all', chg = onAll && draft.commission !== saved.commission;
+    const isOpen = onAll && open.has(scope + ':commission') && manageFee;
+    const act = !onAll ? '' : !manageFee ? '<span class="material-icons lock" title="Needs permission to manage proposal fees">lock</span>'
+      : `<button class="icon-btn edit" data-edit="commission" aria-label="${isOpen ? 'Close' : 'Edit'} Commission" aria-expanded="${isOpen}"><span class="material-icons">${isOpen ? 'expand_less' : 'edit'}</span></button>`;
+    const cell = !onAll ? `<div class="rate">${draft.commission}% · set on All</div>`
+      : `<div class="rate ${chg ? 'new' : ''}">${draft.commission}%</div>${chg ? origLine(saved.commission + '%', 'all') : ''}`;
+    let h = `<tr class="fee comm ${chg ? 'chg' : ''} ${isOpen ? 'open' : ''}">
+      <td class="c-name">${checkbox('', true, 'Commission' + (chg ? DOT : ''), true).replace('class="checkbox disabled"', 'class="checkbox locked"')}</td>
+      <td class="c-rate">${cell}</td>
+      <td class="c-act">${act}</td></tr>`;
+    if (isOpen) h += `<tr class="detail"><td colspan="3">${field('Commission', draft.commission, { suffix: '%', type: 'number', attrs: 'id="commissionInput"' })}</td></tr>`;
+    return h;
+  }
+
+  // Two sections with matching titles. Agency fees sit in an outlined box; the rest is a plain list.
+  function feeSections(cfg, ref, scope) {
+    return `<div class="sec-h">Agency fees</div>
+      <div class="agency-box"><table class="fee-table big" data-scope="${scope}"><tbody>${feeRows(cfg, ref, scope, PRIMARY_FEES)}</tbody></table></div>
+      <div class="sec-h">Other fees and commission</div>
+      <table class="fee-table plain" data-scope="${scope}"><tbody>${feeRows(cfg, ref, scope, ADV_FEES)}${commissionRow(scope)}</tbody></table>`;
+  }
+
+  function signsPanel(g) {
+    // Each sign owner's heading is a select-all for that owner's signs that aren't already in another group.
+    const opts = OWNERS.map(o => {
+      const free = SIGNS.filter(s => s.owner === o && !groupOf(s.id, g.id));
+      const picked = free.filter(s => g.signs.includes(s.id)).length;
+      const st = !free.length ? '' : picked === free.length ? 'on' : picked ? 'mixed' : '';
+      const taken = SIGNS.filter(s => s.owner === o).length - free.length;
+      return `<button class="optgroup" data-pick-owner="${esc(o)}" ${free.length ? '' : 'disabled'} role="option" aria-selected="${st === 'on'}">
+        <span class="pseudo ${st}"><span class="material-icons">check</span></span>${esc(o)}
+        <span class="opt-meta">${!free.length ? 'All in other groups' : taken ? `${free.length} of ${free.length + taken} available` : `All ${free.length} sign${free.length > 1 ? 's' : ''}`}</span></button>` + SIGNS.filter(s => s.owner === o).map(s => {
+      const other = groupOf(s.id, g.id), on = g.signs.includes(s.id);
+      return `<button class="mat-option ${on ? 'selected' : ''}" data-pick="${s.id}" ${other ? 'disabled' : ''} role="option" aria-selected="${on}">
+        <span class="pseudo ${on ? 'on' : ''}"><span class="material-icons">check</span></span>
+        <span class="opt-main"><b>${s.id}</b> · ${esc(s.name)}</span>${other ? `<span class="opt-meta">In ${esc(other.name)}</span>` : ''}</button>`;
+    }).join('');
+    }).join('');
+    return `<div class="select-panel" role="listbox" aria-multiselectable="true"><div class="opts">${opts}</div>
+      <div class="panel-foot">${g.isNew ? '<button class="text-btn" data-pick-cancel>Cancel</button>' : ''}<button class="text-btn" data-pick-done ${g.signs.length ? '' : 'disabled'}>Done</button></div></div>`;
+  }
+
+  function renderTabs() {
+    const t = [`<button class="dtab ${tab === 'all' ? 'active' : ''}" data-tab="all" role="tab">All<span class="cnt">${allCount()}</span></button>`]
+      .concat(draft.groups.map(g => `<button class="dtab ${tab === g.id ? 'active' : ''}" data-tab="${g.id}" role="tab">
+<span class="tname">${esc(g.signs.length ? g.name : 'New group')}</span>${g.signs.length ? `<span class="cnt">${g.signs.length}</span>` : ''}</button>`));
+    document.getElementById('dtabs').innerHTML = `<div class="dtabs-strip" role="tablist">${t.join('')}</div>
+      <button class="text-btn add-tab" id="addGroup" aria-label="Add group" ${picking ? 'disabled' : ''}><span class="material-icons">add</span><span class="add-lbl">Add group</span></button>`;
+    document.querySelector('.dtab.active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+
+  function nameLine(g) {
+    return focusName === g.id
+      ? `<div class="h-name renaming"><input id="nameInput" class="hdr-input" value="${esc(g.name)}" maxlength="40" aria-label="Group name" placeholder="Group name"></div>`
+      : `<div class="h-name"><span class="gname">${esc(g.name)}</span><button class="icon-btn edit sm" data-rename="${g.id}" aria-label="Rename ${esc(g.name)}" title="Rename"><span class="material-icons">edit</span></button></div>`;
+  }
+  function renderBody() {
+    const body = document.getElementById('feesBody'), st = body.scrollTop;
+    let h = '';
+    if (tab === 'all') {
+      h += feeSections(draft.all, saved.all, 'all');
+    } else {
+      const g = curGroup();
+      if (picking === g.id) {
+        if (!g.isNew) h += nameLine(g);
+        h += `<div class="field focused signs-field"><div class="box"><label>Signs</label><span class="value">${g.signs.length ? esc(g.signs.join(', ')) : '<span class="ph">Choose one sign or several</span>'}</span><span class="material-icons icon-suffix">arrow_drop_up</span></div><div class="subscript"></div></div>`;
+        h += signsPanel(g);
+        h += `<div class="ghost">${feeSections(g.fees, draft.all, g.id)}</div>`;
+      } else {
+        // Header (direction D): the group's name with a ✎ to rename it in place,
+        // then one summary line of its signs with Change signs on the right.
+        h += nameLine(g);
+        const n = g.signs.length, ids = g.signs.slice(0, 2).join(', ') + (n > 2 ? ` + ${n - 2} more` : '');
+        const owners = [...new Set(g.signs.map(id => sign(id).owner))];
+        const ownerTxt = owners.length > 2 ? `${owners.length} sign owners` : owners.join(', ');
+        const full = g.signs.map(id => `${id} · ${sign(id).name} · ${sign(id).owner}`).join('\n');
+        h += `<div class="sum-line"><span class="sum-txt" title="${esc(full)}"><span class="ids">${esc(ids)}</span> · ${esc(ownerTxt)}</span>
+          <a class="lnk" data-pick-open role="button" tabindex="0">Change signs</a></div>`;
+        h += feeSections(g.fees, draft.all, g.id);
+      }
+    }
+    body.innerHTML = h;
+    body.scrollTop = st;
+  }
+
+  function renderFooter() {
+    const n = changeList().length;
+    document.getElementById('changeCount').textContent = n ? `${n} change${n > 1 ? 's' : ''}` : '';
+    document.getElementById('saveBtn').disabled = !n || !!picking;
+    // Remove lives in the footer so it never scrolls away; only on a group tab once it has signs
+    const g = tab !== 'all' && curGroup();
+    document.getElementById('footLeft').innerHTML = g && g.signs.length && !(picking === g.id && g.isNew)
+      ? `<button class="text-btn warn-text foot-remove" data-remove="${g.id}"><span class="material-icons">delete_outline</span><span class="rm-long">Remove ${esc(g.name || 'group')}</span><span class="rm-short">Remove group</span></button>` : '';
+  }
+
+  function render() {
+    renderTabs(); renderBody(); renderFooter();
+    if (focusName && tab === focusName) {
+      const inp = document.getElementById('nameInput');
+      if (inp && document.activeElement !== inp) { inp.focus(); inp.select(); }
+    }
+  }
+
+  // ---------- Events ----------
+  const dlg = document.querySelector('.fees-dialog');
+  const cfgFor = (scope) => scope === 'all' ? draft.all : draft.groups.find(g => g.id === scope).fees;
+  const scopeOf = (el) => el.closest('[data-scope]')?.dataset.scope;
+
+  dlg.addEventListener('click', (e) => {
+    const ts = e.target.closest('[data-toggle-signs]');
+    if (ts) { const id = ts.dataset.toggleSigns; signsOpen.has(id) ? signsOpen.delete(id) : signsOpen.add(id); renderBody(); return; }
+    const rm = e.target.closest('[data-remove]');
+    if (rm) {
+      e.stopPropagation();
+      const id = rm.dataset.remove;
+      draft.groups = draft.groups.filter(g => g.id !== id);
+      if (tab === id) tab = 'all';
+      if (picking === id) picking = null;
+      render(); return;
+    }
+    const rn = e.target.closest('[data-rename]');
+    if (rn) { if (picking) closePicker(); tab = rn.dataset.rename; focusName = tab; render(); return; }
+    const tb = e.target.closest('[data-tab]');
+    if (tb) { if (picking && tb.dataset.tab !== picking) closePicker(); tab = tb.dataset.tab; focusName = null; render(); return; }
+    if (e.target.closest('#addGroup')) {
+      const g = { id: 'g' + gid++, name: '', auto: true, signs: [], fees: clone(draft.all), isNew: true };
+      draft.groups.push(g); tab = g.id; picking = g.id; render(); return;
+    }
+    const pk = e.target.closest('[data-pick], [data-pick-owner]');
+    if (pk) {
+      const g = curGroup();
+      if (pk.dataset.pickOwner) {
+        const free = SIGNS.filter(s => s.owner === pk.dataset.pickOwner && !groupOf(s.id, g.id)).map(s => s.id);
+        const all = free.every(id => g.signs.includes(id));
+        const want = new Set(all ? g.signs.filter(x => !free.includes(x)) : [...g.signs, ...free]);
+        g.signs = SIGNS.map(s => s.id).filter(x => want.has(x));
+      } else {
+        const id = pk.dataset.pick;
+        g.signs = g.signs.includes(id) ? g.signs.filter(x => x !== id) : SIGNS.map(s => s.id).filter(x => x === id || g.signs.includes(x));
+      }
+      if (g.auto) g.name = g.signs.length ? autoName(g) : '';
+      const opts = document.querySelector('.select-panel .opts'), st = opts?.scrollTop;
+      render();
+      const o2 = document.querySelector('.select-panel .opts'); if (o2) o2.scrollTop = st;
+      return;
+    }
+    if (e.target.closest('[data-pick-done]')) { closePicker(true); return; }
+    if (e.target.closest('[data-pick-cancel]')) {
+      const g = curGroup(); draft.groups = draft.groups.filter(x => x !== g); picking = null; tab = 'all'; render(); return;
+    }
+    if (e.target.closest('[data-pick-open]')) { picking = tab; focusName = null; render(); return; }
+    const ed = e.target.closest('[data-edit]');
+    if (ed) { const key = scopeOf(ed) + ':' + ed.dataset.edit; open.has(key) ? open.delete(key) : open.add(key); render(); return; }
+    const tr = e.target.closest('[data-tier]');
+    if (tr) {
+      const c = cfgFor(scopeOf(tr))[tr.closest('[data-fee]').dataset.fee], j = +tr.closest('tr').dataset.j;
+      if (tr.dataset.tier === 'add') {
+        const lo = c.rate[j].upTo, hi = c.rate[j + 1]?.upTo;
+        c.rate.splice(j + 1, 0, { upTo: hi ? Math.round((lo + hi) / 2) : lo * 2, rate: c.rate[j].rate });
+      } else c.rate.splice(j, 1);
+      render(); return;
+    }
+  });
+
+  function closePicker(done) {
+    const g = draft.groups.find(x => x.id === picking);
+    picking = null;
+    if (!g) return;
+    if (!g.signs.length) { draft.groups = draft.groups.filter(x => x !== g); tab = 'all'; }
+    else if (done && g.isNew) { delete g.isNew; focusName = g.id; }   // step 2: name opens in edit mode
+    else delete g.isNew;
+    render();
+  }
+
+  dlg.addEventListener('change', (e) => {
+    const el = e.target, row = el.closest('[data-fee]');
+    if (!row) return;
+    const scope = scopeOf(el), id = row.dataset.fee, c = cfgFor(scope)[id];
+    if (el.hasAttribute('data-on')) { c.on = el.checked; if (!c.on) open.delete(scope + ':' + id); }
+    else if (el.type === 'radio') {
+      const orig = (scope === 'all' ? saved.all : draft.all)[id];
+      c.rateType = el.value;
+      c.rate = el.value === orig.rateType ? clone(orig.rate) : el.value === 'TIERED' ? [{ upTo: 10000, rate: 0 }, { upTo: null, rate: 0 }] : 0;
+    }
+    render();
+  });
+
+  dlg.addEventListener('input', (e) => {
+    const el = e.target;
+    if (el.id === 'nameInput') {
+      const g = curGroup(); g.name = el.value; g.auto = false;
+      const t = document.querySelector(`.dtab[data-tab="${g.id}"] .tname`); if (t) t.textContent = el.value || ' ';
+      renderFooter(); return;
+    }
+    if (el.id === 'commissionInput') { draft.commission = el.value === '' ? 0 : +el.value; renderFooter(); return; }
+    const row = el.closest('[data-fee]'); if (!row) return;
+    const c = cfgFor(scopeOf(el))[row.dataset.fee];
+    if (el.hasAttribute('data-rate')) c.rate = c.rateType === 'PERCENTAGE' ? +el.value / 100 : +el.value;
+    else if (el.dataset.k) { const t = c.rate[+el.closest('tr').dataset.j]; if (el.dataset.k === 'rate') t.rate = +el.value / 100; else t.upTo = +el.value; }
+    renderFooter();
+  });
+  // re-render notes once a typed value is committed
+  dlg.addEventListener('focusout', (e) => {
+    const el = e.target;
+    if (el.id === 'nameInput') {
+      const g = curGroup();
+      if (g && !g.name.trim()) { g.auto = true; g.name = autoName(g); }
+      focusName = null; setTimeout(render, 0); return;
+    }
+    if (el.matches('#commissionInput, [data-rate], [data-k]')) setTimeout(() => { if (!dlg.contains(document.activeElement) || !document.activeElement.matches('input')) render(); }, 0);
+    el.closest('.field')?.classList.remove('focused');
+  });
+  dlg.addEventListener('focusin', (e) => e.target.closest('.field')?.classList.add('focused'));
+  dlg.addEventListener('keydown', (e) => {
+    if ((e.key === 'Enter' || e.key === 'Escape') && e.target.id === 'nameInput') { e.preventDefault(); e.stopPropagation(); e.target.blur(); }
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-rename]')) { e.preventDefault(); e.target.click(); }
+  });
+
+  // ---------- Open / save ----------
+  const backdrop = document.getElementById('backdrop');
+  function openFees() {
+    closeMenu();
+    draft = clone(saved); tab = 'all'; open = new Set(); picking = null; focusName = null;
+    document.getElementById('dlgSub').textContent = `${PROPOSAL} · ${AGENCY} · ${SIGNS.length} signs`;
+    render(); backdrop.hidden = false;
+  }
+  const closeFees = () => { backdrop.hidden = true; };
+  document.getElementById('cancelBtn').onclick = closeFees;
+  backdrop.addEventListener('mousedown', (e) => { if (e.target === backdrop) closeFees(); });
+
+  document.getElementById('saveBtn').onclick = () => {
+    const list = changeList();
+    draft.groups = draft.groups.filter(g => g.signs.length).map(g => { delete g.isNew; return g; });
+    saved = clone(draft);
+    closeFees();
+    snack('Fees saved · ' + list.slice(0, 2).join(' · ') + (list.length > 2 ? ` · +${list.length - 2} more` : ''));
+  };
+
+  let snackT;
+  function snack(msg) {
+    const s = document.getElementById('snackbar');
+    s.textContent = msg; s.classList.add('show');
+    clearTimeout(snackT); snackT = setTimeout(() => s.classList.remove('show'), 5000);
+  }
+
+  // ---------- ⋮ menu ----------
+  const menu = document.getElementById('moreMenu'), menuScrim = document.getElementById('menuScrim');
+  function openMenu() {
+    const r = document.getElementById('moreBtn').getBoundingClientRect();
+    menu.hidden = false; menuScrim.hidden = false;
+    const w = menu.offsetWidth;
+    menu.style.top = r.bottom + 'px';
+    menu.style.left = Math.max(8, Math.min(r.right - w, innerWidth - w - 8)) + 'px';
+  }
+  function closeMenu() { menu.hidden = true; menuScrim.hidden = true; }
+  document.getElementById('moreBtn').onclick = openMenu;
+  menuScrim.onclick = closeMenu;
+  document.getElementById('updateFeesItem').onclick = openFees;
+
+  // ---------- Sidenav + tabs paging ----------
+  const nav = document.getElementById('sidenav'), scrim = document.getElementById('scrim');
+  const setNav = (o) => { nav.hidden = !o; scrim.hidden = !o; };
+  document.getElementById('menuBtn').onclick = () => setNav(nav.hidden);
+  document.getElementById('navClose').onclick = () => setNav(false);
+  scrim.onclick = () => setNav(false);
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if (!backdrop.hidden && picking) { closePicker(false); return; }
+    closeFees(); closeMenu(); setNav(false);
+  });
+
+  const strip = document.getElementById('strip'), pgL = document.getElementById('pgL'), pgR = document.getElementById('pgR');
+  function pagers() {
+    const over = strip.scrollWidth > strip.clientWidth + 1;
+    pgL.hidden = pgR.hidden = !over;
+    pgL.disabled = strip.scrollLeft <= 0;
+    pgR.disabled = strip.scrollLeft + strip.clientWidth >= strip.scrollWidth - 1;
+  }
+  pgL.onclick = () => { strip.scrollLeft -= strip.clientWidth * .8; setTimeout(pagers, 350); };
+  pgR.onclick = () => { strip.scrollLeft += strip.clientWidth * .8; setTimeout(pagers, 350); };
+  addEventListener('resize', () => { pagers(); if (!menu.hidden) openMenu(); });
+  pagers();
+
+  const view = params.get('view') ?? 'fees';
+  if (view === 'menu') { openMenu(); document.getElementById('updateFeesItem').classList.add('hl'); }
+  if (view === 'fees') openFees();
+</script>
+<!-- Prototype-only scenario switcher: reloads with ?agency=… and keeps the other URL settings -->
+<nav class="scenario" aria-label="Scenario">
+  <span class="sc-h">Agency</span>
+  <a data-agency="">Regular</a><a data-agency="wpp">WPP Media</a><a data-agency="talon">Talon</a>
+</nav>
+<script>
+  (() => {
+    const q = new URLSearchParams(location.search), cur = q.get('agency') || '';
+    document.querySelectorAll('.scenario a').forEach(a => {
+      const p = new URLSearchParams(location.search);
+      a.dataset.agency ? p.set('agency', a.dataset.agency) : p.delete('agency');
+      const qs = p.toString(); a.href = location.pathname + (qs ? '?' + qs : '');
+      if (a.dataset.agency === cur) a.setAttribute('aria-current', 'true');
+    });
+  })();
+</script>
+</body>
+</html>

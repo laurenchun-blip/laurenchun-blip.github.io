@@ -1,0 +1,144 @@
+/* Shared Angular Material (M2, MDC) look for current-product replicas. Values come from ./tokens.css. */
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { font: var(--text-body); color: var(--color-text); background: var(--color-background); -webkit-font-smoothing: antialiased; }
+  button { font-family: inherit; }
+  .material-icons { font-size: 24px; line-height: 1; }
+  [hidden] { display: none !important; }
+  .spacer { flex: 1 1 auto; }
+
+  /* ---------- Shell: mat-sidenav-container > header + outlet ---------- */
+  .app { height: 100%; display: flex; flex-direction: column; }
+  .toolbar { height: var(--toolbar-height); padding: 0 16px; display: flex; align-items: center; gap: 0; background: var(--color-primary); color: var(--color-on-primary); flex: none; }
+  .toolbar .title { font: var(--text-toolbar-title); margin-left: 4px; flex: 1 1 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .icon-btn { width: var(--icon-button-size); height: var(--icon-button-size); border: 0; border-radius: 50%; background: transparent; color: inherit; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; flex: none; }
+  .icon-btn:hover { background: rgba(0,0,0,.04); }
+  .toolbar .icon-btn:hover, .toolbar .text-btn:hover { background: rgba(255,255,255,.08); }
+  .icon-btn:disabled { color: var(--color-text-disabled); cursor: default; background: transparent; }
+  .text-btn { height: var(--button-height); padding: 0 8px; border: 0; border-radius: var(--radius-sm); background: transparent; color: inherit; font: var(--text-button); letter-spacing: var(--tracking-button); display: inline-flex; align-items: center; gap: 8px; cursor: pointer; white-space: nowrap; }
+  .text-btn .material-icons { font-size: 18px; }
+  .user-name { display: inline-flex; align-items: center; }
+  .outlet { flex: 1 1 auto; overflow: auto; position: relative; }
+
+  /* Sidenav (mode="over"): closed by default, opened by the menu button */
+  .scrim { position: fixed; inset: 0; background: var(--color-scrim-nav); z-index: 10; }
+  .sidenav { position: fixed; top: 0; bottom: 0; left: 0; width: var(--sidenav-width); background: var(--color-surface); box-shadow: var(--elev-16); z-index: 11; overflow: auto; }
+  .sidenav .nav-toolbar { height: var(--toolbar-height); padding: 0 16px; display: flex; align-items: center; background: #f5f5f5; }
+  .sidenav .logo { height: 40px; font: 700 22px/40px var(--font-family); letter-spacing: .08em; color: var(--teal-700); }
+  .sidenav h5 { padding: 0 16px; margin: 1rem 0; font: var(--text-nav-section); }
+  .sidenav a { display: flex; align-items: center; height: 48px; padding: 0 16px; color: var(--color-text); text-decoration: none; font-size: 16px; }
+  .sidenav a:hover { background: rgba(0,0,0,.04); }
+  .sidenav a.active { font-weight: bold; }
+
+  /* ---------- Page: :host { display:block; margin:16px } ---------- */
+  .page { margin: var(--space-4); }
+  .page-actions { margin: var(--space-4) 0; display: flex; }
+
+  /* Raised buttons */
+  .btn { height: var(--button-height); padding: 0 16px; border: 0; border-radius: var(--radius-sm); font: var(--text-button); letter-spacing: var(--tracking-button); cursor: pointer; box-shadow: var(--elev-2); background: var(--color-surface); color: var(--color-text); white-space: nowrap; }
+  .btn:hover { filter: brightness(.96); }
+  .btn-primary { background: var(--color-primary); color: var(--color-on-primary); }
+  .btn-warn { background: var(--color-warn); color: var(--color-on-warn); }
+  .btn:disabled { background: var(--color-disabled-bg); color: var(--color-text-disabled); box-shadow: none; cursor: default; filter: none; }
+  .mr-4 { margin-right: var(--space-4); }
+
+  /* Table: mat-table class="shadow-xl" */
+  .table-wrap { display: contents; } /* no wrapper in the real template: the outlet (overflow:auto) scrolls instead */
+  table.mat-table { width: 100%; min-width: 100%; border-spacing: 0; background: var(--color-surface); box-shadow: var(--shadow-xl); }
+  .mat-table th { height: var(--table-header-height); font: var(--text-table-header); color: var(--color-text-secondary); text-align: left; padding: 0 16px; border-bottom: 1px solid var(--color-divider); }
+  .mat-table td { height: var(--table-row-height); padding: 0 16px; border-bottom: 1px solid var(--color-divider); vertical-align: middle; }
+  .mat-table th:first-child, .mat-table td:first-child { padding-left: 24px; }
+  .mat-table th:last-child, .mat-table td:last-child { padding-right: 24px; }
+  .mat-table .col-actions { width: 200px; white-space: nowrap; }
+  .mat-table tbody tr:last-child td { border-bottom: 0; }
+
+  /* ---------- Dialog ---------- */
+  .backdrop { position: fixed; inset: 0; background: var(--color-backdrop); z-index: 20; display: flex; align-items: center; justify-content: center; padding: 24px 0; }
+  .dialog { width: var(--dialog-width); max-width: var(--dialog-max-width); max-height: 100%; display: flex; flex-direction: column; background: var(--color-surface); border-radius: var(--radius-sm); box-shadow: var(--elev-24); padding: var(--dialog-surface-padding); }
+  .dialog h1 { margin: 0; padding: 16px 24px 9px; font: var(--text-dialog-title); color: var(--color-text); }
+  .dialog-content { padding: 0 24px 20px; overflow: auto; max-height: 65vh; }
+  .dialog-actions { display: flex; align-items: center; gap: 8px; padding: 8px; min-height: 52px; }
+
+  /* Form field — fill appearance, container made transparent in styles.scss, + 8px top padding */
+  .field { position: relative; width: 100%; padding-top: 8px; }
+  .field .box { position: relative; height: var(--field-height); border-radius: var(--radius-sm) var(--radius-sm) 0 0; display: flex; align-items: flex-end; padding: 0 16px 8px; }
+  .field .box::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--color-field-line); }
+  .field.focused .box::after { height: 2px; background: var(--color-primary); }
+  .field label { position: absolute; left: 16px; top: 8px; font: var(--text-field-label-float); color: var(--color-text-secondary); pointer-events: none; }
+  .field.focused label { color: var(--color-primary); }
+  .field input { width: 100%; border: 0; outline: 0; background: transparent; font: var(--text-field); color: var(--color-text); padding: 0; }
+  .field input[readonly] { color: var(--color-text); }
+  .field .suffix { margin-right: 8px; color: var(--color-suffix); font: var(--text-field); }
+  .field .arrow { color: var(--color-text-secondary); margin-right: -4px; }
+  .field .subscript { height: 20px; }
+  .field.dynamic .subscript { height: 0; }
+  .field select { position: absolute; inset: 8px 0 0; opacity: 0; cursor: pointer; }
+  .field .value { flex: 1; font: var(--text-field); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* Radio + checkbox */
+  .radio-group { display: flex; align-items: center; flex-wrap: wrap; min-height: 40px; }
+  .radio { display: inline-flex; align-items: center; cursor: pointer; }
+  .radio input, .checkbox input { position: absolute; opacity: 0; width: 0; height: 0; }
+  .radio .ctl { width: var(--control-touch); height: var(--control-touch); display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; }
+  .radio .ring { width: var(--radio-size); height: var(--radio-size); border: 2px solid var(--color-control-border); border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+  .radio input:checked + .ctl .ring { border-color: var(--color-primary); }
+  .radio input:checked + .ctl .ring::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--color-primary); }
+  .radio input:focus-visible + .ctl { background: rgba(0,150,136,.12); }
+  .radio .lbl { padding-left: 4px; }
+  .checkbox { display: inline-flex; align-items: center; cursor: pointer; }
+  .checkbox .ctl { width: var(--control-touch); height: var(--control-touch); display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; }
+  .checkbox .box { width: var(--control-size); height: var(--control-size); border: 2px solid var(--color-control-border); border-radius: 2px; display: flex; align-items: center; justify-content: center; }
+  .checkbox .box .material-icons { font-size: 16px; color: var(--color-on-accent); display: none; font-weight: 700; }
+  .checkbox input:checked + .ctl .box { background: var(--color-accent); border-color: var(--color-accent); }
+  .checkbox input:checked + .ctl .box .material-icons { display: block; }
+  .checkbox input:focus-visible + .ctl { background: rgba(76,175,80,.12); }
+  .checkbox .lbl { padding-left: 4px; }
+
+  .mat-error { color: var(--color-warn); font: var(--text-caption); display: block; margin: -16px 0 8px 16px; }
+  .condition-section { margin-top: 8px; padding: 8px; border: 1px solid var(--color-divider); border-radius: var(--radius-sm); }
+  .condition-row { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+  .tier-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .tier-row .field { flex: 1; }
+
+  /* Toolbar at ≤599px (MDC toolbar breakpoint) */
+  @media (max-width: 599px) {
+    :root { --toolbar-height: 56px; }
+  }
+
+/* ---------- Added for the proposal page ---------- */
+/* Toolbar content projected by pages (coreContainer="Toolbar"): mat-button / mat-icon-button on primary */
+.toolbar .toolbar-slot { display: flex; align-items: center; gap: 0; }
+.toolbar .text-btn:disabled { color: rgba(255,255,255,.5); cursor: default; background: transparent; }
+.toolbar .text-btn .material-icons { font-size: 24px; }
+
+/* Tabs: mat-tab-group, label 14px/500, active label keeps the inactive colour (styles.scss) */
+.tabs { display: flex; align-items: stretch; border-bottom: 1px solid var(--color-divider); background: var(--color-background); flex: none; }
+.tabs .pager { width: 32px; display: flex; align-items: center; justify-content: center; color: var(--color-text-secondary); flex: none; border: 0; background: transparent; cursor: pointer; }
+.tabs .pager:disabled { color: var(--color-text-disabled); cursor: default; }
+.tabs .strip { display: flex; overflow: hidden; flex: 1 1 auto; scroll-behavior: smooth; }
+.tab { position: relative; height: 48px; padding: 0 24px; min-width: 90px; display: inline-flex; align-items: center; justify-content: center; gap: 2px; font: 500 14px/20px var(--font-family); color: var(--color-text-secondary); white-space: nowrap; flex: none; border: 0; background: transparent; cursor: pointer; }
+.tab.active::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--color-primary); }
+.tab .material-icons { color: var(--color-primary); font-size: 24px; }
+
+/* Menu: mat-menu */
+.menu { position: fixed; min-width: 112px; max-width: 280px; padding: 8px 0; background: var(--color-surface); border-radius: var(--radius-sm); box-shadow: var(--elev-8); z-index: 15; }
+.menu button { width: 100%; height: 48px; padding: 0 16px; display: flex; align-items: center; gap: 16px; border: 0; background: transparent; font: 400 16px/24px var(--font-family); color: var(--color-text); text-align: left; cursor: pointer; white-space: nowrap; }
+.menu button .material-icons { color: var(--color-text-secondary); }
+.menu button:hover, .menu button.hl { background: rgba(0,0,0,.04); }
+.menu-scrim { position: fixed; inset: 0; z-index: 14; }
+
+/* Disabled controls (form group disabled) */
+.radio.disabled, .checkbox.disabled { cursor: default; }
+.radio.disabled .lbl, .checkbox.disabled .lbl { color: var(--color-text-disabled); }
+.radio.disabled .ring, .checkbox.disabled .box { border-color: var(--color-text-disabled) !important; }
+.radio.disabled input:checked + .ctl .ring::after { background: var(--color-text-disabled); }
+.checkbox.disabled input:checked + .ctl .box { background: var(--color-text-disabled); }
+.field.disabled input, .field.disabled .suffix, .field.disabled label { color: var(--color-text-disabled); }
+.field.disabled .box::after { background: transparent; border-bottom: 1px dotted var(--color-text-disabled); height: 1px; }
+
+/* Misc */
+hr.rule { border: 0; border-top: 1px solid var(--color-divider); margin: 16px 0; }
+.field .icon-suffix { color: var(--color-text-secondary); margin: 0 -4px 0 8px; }
+.field.textarea .box { height: auto; min-height: 124px; align-items: flex-start; padding-top: 24px; }
+.field.textarea textarea { width: 100%; height: 100px; border: 0; outline: 0; resize: none; background: transparent; font: var(--text-field); color: var(--color-text); padding: 0; }
+.mini-fab { width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--color-primary); color: var(--color-on-primary); display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 3px 5px -1px rgba(0,0,0,.2), 0 6px 10px 0 rgba(0,0,0,.14), 0 1px 18px 0 rgba(0,0,0,.12); cursor: pointer; }

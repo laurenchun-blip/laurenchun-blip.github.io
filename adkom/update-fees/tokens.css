@@ -1,0 +1,86 @@
+/*
+  Adkom (current product) tokens — read from code, not guessed.
+  Source repo: Acme-Intergalactic/acme @ b96eb58
+
+  Theme: apps/adkom/src/styles.scss
+    Angular Material M2 light theme
+    primary = m2 teal palette, accent = m2 green palette, warn = m2 deep-orange palette
+    body font = Roboto, 'Helvetica Neue', sans-serif
+  Overrides in that file are noted next to the token they set.
+  Component sizes are Angular Material (MDC) M2 defaults unless a file is named.
+*/
+:root {
+  /* ---------- Colour: palettes (M2) ---------- */
+  --teal-500: #009688;        /* primary (default hue) */
+  --teal-700: #00796b;
+  --teal-50:  #e0f2f1;
+  --green-500: #4caf50;       /* accent (default hue) — checkboxes default to accent */
+  --deep-orange-500: #ff5722; /* warn (default hue) — Delete button, mat-error */
+
+  /* ---------- Colour: roles ---------- */
+  --color-primary: var(--teal-500);
+  --color-on-primary: #ffffff;
+  --color-accent: var(--green-500);
+  --color-on-accent: #ffffff;               /* styles.scss: checkmark forced to white */
+  --color-warn: var(--deep-orange-500);
+  --color-on-warn: #ffffff;
+
+  --color-background: #fafafa;              /* M2 light theme background */
+  --color-surface: #ffffff;                 /* cards, table, dialog, menus */
+  --color-text: rgba(0, 0, 0, 0.87);
+  --color-text-secondary: rgba(0, 0, 0, 0.54); /* also table header text (styles.scss) */
+  --color-text-disabled: rgba(0, 0, 0, 0.38);
+  --color-divider: rgba(0, 0, 0, 0.12);     /* table row lines, condition box border */
+  --color-field-line: rgba(0, 0, 0, 0.42);  /* fill form-field underline */
+  --color-control-border: rgba(0, 0, 0, 0.54); /* unchecked radio / checkbox */
+  --color-suffix: #64748b;                  /* Tailwind slate-500 — rate input $ / % suffix */
+  --color-backdrop: rgba(0, 0, 0, 0.32);    /* dialog backdrop */
+  --color-scrim-nav: rgba(0, 0, 0, 0.6);    /* sidenav backdrop */
+  --color-disabled-bg: rgba(0, 0, 0, 0.12);
+
+  /* ---------- Type (Roboto, M2 typography) ---------- */
+  --font-family: Roboto, 'Helvetica Neue', sans-serif;
+  --text-body: 400 14px/20px var(--font-family);          /* body-2 / table cells */
+  --text-button: 500 14px/36px var(--font-family);        /* button label, letter-spacing below */
+  --tracking-button: 0.0892857143em;
+  --text-table-header: 500 12px/20px var(--font-family);  /* styles.scss override */
+  --text-toolbar-title: 500 20px/28px var(--font-family); /* header: text-xl font-medium */
+  --text-dialog-title: 500 20px/32px var(--font-family);  /* headline-6 */
+  --text-field: 400 16px/24px var(--font-family);
+  --text-field-label-float: 400 12px/16px var(--font-family);
+  --text-caption: 400 12px/16px var(--font-family);       /* mat-error */
+  --text-nav-section: 700 0.83em/1.2 var(--font-family);  /* navigation.component.scss h5 */
+
+  /* ---------- Spacing (Tailwind 4px scale is what the templates use) ---------- */
+  --space-1: 4px;
+  --space-2: 8px;   /* mr-2, mb-2, gap-2, condition box padding */
+  --space-4: 16px;  /* mr-4, my-4, page margin (:host margin 16px) */
+  --space-6: 24px;  /* dialog content side padding, table first/last cell */
+
+  /* ---------- Shape ---------- */
+  --radius-sm: 4px;  /* buttons, dialog, condition box, form-field top corners */
+  --radius-full: 50%;
+
+  /* ---------- Elevation ---------- */
+  --elev-2: 0 3px 1px -2px rgba(0,0,0,.2), 0 2px 2px 0 rgba(0,0,0,.14), 0 1px 5px 0 rgba(0,0,0,.12);   /* raised button */
+  --elev-4: 0 2px 4px -1px rgba(0,0,0,.2), 0 4px 5px 0 rgba(0,0,0,.14), 0 1px 10px 0 rgba(0,0,0,.12);  /* toolbar (none by default), menus */
+  --elev-8: 0 5px 5px -3px rgba(0,0,0,.2), 0 8px 10px 1px rgba(0,0,0,.14), 0 3px 14px 2px rgba(0,0,0,.12); /* select panel */
+  --elev-16: 0 8px 10px -5px rgba(0,0,0,.2), 0 16px 24px 2px rgba(0,0,0,.14), 0 6px 30px 5px rgba(0,0,0,.12); /* sidenav */
+  --elev-24: 0 11px 15px -7px rgba(0,0,0,.2), 0 24px 38px 3px rgba(0,0,0,.14), 0 9px 46px 8px rgba(0,0,0,.12); /* dialog */
+  --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1); /* Tailwind shadow-xl on the fee table */
+
+  /* ---------- Component sizes ---------- */
+  --toolbar-height: 64px;        /* 56px at ≤599px */
+  --button-height: 36px;
+  --icon-button-size: 48px;
+  --table-header-height: 56px;
+  --table-row-height: 52px;
+  --field-height: 56px;          /* fill appearance; styles.scss adds 8px top padding */
+  --control-size: 18px;          /* checkbox box */
+  --radio-size: 20px;
+  --control-touch: 40px;
+  --sidenav-width: 300px;        /* navigation.component.scss */
+  --dialog-width: 550px;         /* manage-fee openDialog width */
+  --dialog-max-width: 80vw;
+  --dialog-surface-padding: 8px; /* styles.scss: .mdc-dialog__surface padding .5rem */
+}
