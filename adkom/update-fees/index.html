@@ -16,7 +16,8 @@
         "Other fees and commission" — plain list: checkbox + name · rate · ✎; Commission is a row, checked + locked
       ✎ opens a detail row (Fixed/Percentage/Tiered + rate or compact tier table)
     • a change: teal dot after the name, new value in medium weight, original in grey underneath
-      (struck through on All; "All: …" on a group, since the other signs still pay it)
+      (struck through on All/Standard; "Standard: …" on a group, since the other signs still pay it)
+    • The first tab reads "All" until a group exists, then "Standard" (the proposal's standard fees)
     • the agency (subheader) decides Tech Fee vs Tech Fee WPP, and adds Talon Fee for Talon
     • Commission: proposal-wide only (calculated last); edited on All, read-only on group tabs
     • checkboxes use the primary teal like the radios (the product's checkboxes are green-accent)
@@ -469,7 +470,7 @@
 
   function changeList() {
     const out = [];
-    diffs(draft.all, saved.all).forEach(d => out.push(`All: ${d}`));
+    diffs(draft.all, saved.all).forEach(d => out.push(`${baseName()}: ${d}`));
     if (draft.commission !== saved.commission) out.push(`Commission ${saved.commission}% → ${draft.commission}%`);
     for (const g of draft.groups) {
       if (!g.signs.length) continue;
@@ -505,7 +506,7 @@
   const DOT = '<span class="dot" title="Changed"></span>';
   const origLine = (text, scope) => scope === 'all'
     ? `<div class="orig"><span class="strike">${esc(text)}</span></div>`
-    : `<div class="orig">All: ${esc(text)}</div>`;
+    : `<div class="orig">${baseName()}: ${esc(text)}</div>`;
 
   // ref = what a change is compared with: the saved All fees on the All tab, the draft All fees on a group tab
   function feeRows(cfg, ref, scope, list) {
@@ -547,7 +548,7 @@
     const isOpen = onAll && open.has(scope + ':commission') && manageFee;
     const act = !onAll ? '' : !manageFee ? '<span class="material-icons lock" title="Needs permission to manage proposal fees">lock</span>'
       : `<button class="icon-btn edit" data-edit="commission" aria-label="${isOpen ? 'Close' : 'Edit'} Commission" aria-expanded="${isOpen}"><span class="material-icons">${isOpen ? 'expand_less' : 'edit'}</span></button>`;
-    const cell = !onAll ? `<div class="rate">${draft.commission}% · set on All</div>`
+    const cell = !onAll ? `<div class="rate">${draft.commission}% · set on ${baseName()}</div>`
       : `<div class="rate ${chg ? 'new' : ''}">${draft.commission}%</div>${chg ? origLine(saved.commission + '%', 'all') : ''}`;
     let h = `<tr class="fee comm ${chg ? 'chg' : ''} ${isOpen ? 'open' : ''}">
       <td class="c-name">${checkbox('', true, 'Commission' + (chg ? DOT : ''), true).replace('class="checkbox disabled"', 'class="checkbox locked"')}</td>
@@ -586,7 +587,7 @@
   }
 
   function renderTabs() {
-    const t = [`<button class="dtab ${tab === 'all' ? 'active' : ''}" data-tab="all" role="tab">All<span class="cnt">${allCount()}</span></button>`]
+    const t = [`<button class="dtab ${tab === 'all' ? 'active' : ''}" data-tab="all" role="tab">${baseName()}<span class="cnt">${allCount()}</span></button>`]
       .concat(draft.groups.map(g => `<button class="dtab ${tab === g.id ? 'active' : ''}" data-tab="${g.id}" role="tab">
 <span class="tname">${esc(g.signs.length ? g.name : 'New group')}</span>${g.signs.length ? `<span class="cnt">${g.signs.length}</span>` : ''}</button>`));
     document.getElementById('dtabs').innerHTML = `<div class="dtabs-strip" role="tablist">${t.join('')}</div>
@@ -594,6 +595,9 @@
     document.querySelector('.dtab.active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
 
+  // The first tab is "All" until a group exists; then it's "Standard": the proposal's standard fees,
+  // which the signs outside a group pay and every group starts from.
+  function baseName() { return draft && draft.groups.length ? 'Standard' : 'All'; }
   function nameLine(g) {
     return focusName === g.id
       ? `<div class="h-name renaming"><input id="nameInput" class="hdr-input" value="${esc(g.name)}" maxlength="40" aria-label="Group name" placeholder="Group name"></div>`
