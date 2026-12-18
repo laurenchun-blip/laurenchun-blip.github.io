@@ -7,7 +7,7 @@
 <!--
   PROPOSED redesign of the proposal ⋮ → "Update Fees" dialog (ACME-5643, design ticket ACME-5665).
   Direction 2026-12-17 ("All + groups", static sheet: all-and-groups.html):
-    • tabs: "All (n)" first, then one tab per group of signs with its own fees, "+ Add group" at the right
+    • tabs: "All (n)" first, then one tab per group of signs with its own fees, "+ Sign group" at the right ("+ Another sign group" once one exists; label shown at every width) (also a link under the Standard fees while no group exists)
     • tabs show the name and a muted sign count; group tabs open with a line naming their signs and what differs
       (removing a group is the "Remove …" button inside its tab)
     • two sections with matching titles (mixed style, sheet: agency-fees-d-vs-mixed.html):
@@ -21,7 +21,7 @@
     • the agency (subheader) decides Tech Fee vs Tech Fee WPP, and adds Talon Fee for Talon
     • Commission: proposal-wide only (calculated last); edited on All, read-only on group tabs
     • checkboxes use the primary teal like the radios (the product's checkboxes are green-accent)
-    • + Add group: step 1 pick signs → name opens in edit mode (text selected), never required.
+    • + Add sign group: step 1 pick signs → name opens in edit mode (text selected), never required.
       Default name = the sign ID for one sign, "Group N" for several. Fees start as a copy of All.
     • Cancel + Save; footer counts changes; snackbar "Fees saved · …" (Save only saves; it doesn't re-send the proposal)
   Base page = ../proposal-edit/index.html (the current-product replica, left untouched).
@@ -179,6 +179,8 @@
   .h-name.renaming { padding-right: 4px; }
   .icon-btn.sm { width: 32px; height: 32px; }
   .icon-btn.sm .material-icons { font-size: 18px; color: var(--color-text-secondary); }
+  .sg-hint { margin: 20px 0 8px 4px; font: 400 14px/20px var(--font-family); color: var(--color-text-secondary); }
+  .sg-hint .lnk { margin-left: 4px; }
   .sum-line { display: flex; align-items: baseline; gap: 16px; margin: 0 0 24px 4px; color: var(--color-text-secondary); }
   .sum-line .sum-txt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .sum-line .ids { color: var(--color-text); }
@@ -237,16 +239,11 @@
 
   .change-count { white-space: nowrap; }
   .foot-remove { min-width: 0; }
-  .foot-remove .rm-long { max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .foot-remove .rm-short { display: none; }
   #footLeft { min-width: 0; display: flex; }
-  /* Narrow windows (the dialog as an overlay at ~500px): icon-only Add group, short Remove label,
+  /* Narrow windows (the dialog as an overlay at ~500px): short Remove label,
      room under the dialog for the prototype's agency switcher */
   @media (max-width: 600px) {
-    .add-tab .add-lbl { display: none; }
-    .add-tab { min-width: 40px; padding: 0 8px; }
-    .foot-remove .rm-long { display: none; }
-    .foot-remove .rm-short { display: inline; }
+    .add-tab { padding: 0 4px 0 8px; }
     .backdrop { padding: 16px 0 64px; }
     .fees-dialog .dialog-content { padding: 20px 16px 8px; }
     .dtabs { padding-left: 16px; }
@@ -587,11 +584,13 @@
   }
 
   function renderTabs() {
+    // The label always shows (also at ~500px): "Add sign group" for the first, then "Add another sign group".
+    const addLabel = draft.groups.some(g => g.signs.length && !g.isNew) ? 'Another sign group' : 'Sign group';
     const t = [`<button class="dtab ${tab === 'all' ? 'active' : ''}" data-tab="all" role="tab">${baseName()}<span class="cnt">${allCount()}</span></button>`]
       .concat(draft.groups.map(g => `<button class="dtab ${tab === g.id ? 'active' : ''}" data-tab="${g.id}" role="tab">
 <span class="tname">${esc(g.signs.length ? g.name : 'New group')}</span>${g.signs.length ? `<span class="cnt">${g.signs.length}</span>` : ''}</button>`));
     document.getElementById('dtabs').innerHTML = `<div class="dtabs-strip" role="tablist">${t.join('')}</div>
-      <button class="text-btn add-tab" id="addGroup" aria-label="Add group" ${picking ? 'disabled' : ''}><span class="material-icons">add</span><span class="add-lbl">Add group</span></button>`;
+      <button class="text-btn add-tab" id="addGroup" aria-label="Add ${addLabel.toLowerCase()}" ${picking ? 'disabled' : ''}><span class="material-icons">add</span><span class="add-lbl">${addLabel}</span></button>`;
     document.querySelector('.dtab.active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
 
@@ -608,6 +607,8 @@
     let h = '';
     if (tab === 'all') {
       h += feeSections(draft.all, saved.all, 'all');
+      // A second way in, where the decision happens: only while no group exists yet.
+      if (!draft.groups.length) h += `<div class="sg-hint">Different fees for some signs? <a class="lnk" data-add-group>Add sign group</a></div>`;
     } else {
       const g = curGroup();
       if (picking === g.id) {
@@ -639,7 +640,7 @@
     // Remove lives in the footer so it never scrolls away; only on a group tab once it has signs
     const g = tab !== 'all' && curGroup();
     document.getElementById('footLeft').innerHTML = g && g.signs.length && !(picking === g.id && g.isNew)
-      ? `<button class="text-btn warn-text foot-remove" data-remove="${g.id}"><span class="material-icons">delete_outline</span><span class="rm-long">Remove ${esc(g.name || 'group')}</span><span class="rm-short">Remove group</span></button>` : '';
+      ? `<button class="text-btn warn-text foot-remove" data-remove="${g.id}" aria-label="Remove ${esc(g.name || 'sign group')}"><span class="material-icons">delete_outline</span><span>Remove sign group</span></button>` : '';
   }
 
   function render() {
@@ -671,7 +672,7 @@
     if (rn) { if (picking) closePicker(); tab = rn.dataset.rename; focusName = tab; render(); return; }
     const tb = e.target.closest('[data-tab]');
     if (tb) { if (picking && tb.dataset.tab !== picking) closePicker(); tab = tb.dataset.tab; focusName = null; render(); return; }
-    if (e.target.closest('#addGroup')) {
+    if (e.target.closest('#addGroup, [data-add-group]')) {
       const g = { id: 'g' + gid++, name: '', auto: true, signs: [], fees: clone(draft.all), isNew: true };
       draft.groups.push(g); tab = g.id; picking = g.id; render(); return;
     }
