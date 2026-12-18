@@ -7,7 +7,7 @@
 <!--
   PROPOSED redesign of the proposal ⋮ → "Update Fees" dialog (ACME-5643, design ticket ACME-5665).
   Direction 2026-12-17 ("All + groups", static sheet: all-and-groups.html):
-    • tabs: "All (n)" first, then one tab per group of signs with its own fees, "+ Sign group" at the right ("+ Another sign group" once one exists; label shown at every width) (also a link under the Standard fees while no group exists)
+    • tabs: "All (n)" first, then one tab per group of signs with its own fees, "+ Sign group" at the right ("+ Another sign group" once one exists; label shown at every width); the Standard tab opens with a line explaining Standard and sign groups
     • tabs show the name and a muted sign count; group tabs open with a line naming their signs and what differs
       (removing a group is the "Remove …" button inside its tab)
     • two sections with matching titles (mixed style, sheet: agency-fees-d-vs-mixed.html):
@@ -17,7 +17,7 @@
       ✎ opens a detail row (Fixed/Percentage/Tiered + rate or compact tier table)
     • a change: teal dot after the name, new value in medium weight, original in grey underneath
       (struck through on All/Standard; "Standard: …" on a group, since the other signs still pay it)
-    • The first tab reads "All" until a group exists, then "Standard" (the proposal's standard fees)
+    • The first tab is always "Standard" (the proposal's standard fees)
     • the agency (subheader) decides Tech Fee vs Tech Fee WPP, and adds Talon Fee for Talon
     • Commission: proposal-wide only (calculated last); edited on All, read-only on group tabs
     • checkboxes use the primary teal like the radios (the product's checkboxes are green-accent)
@@ -61,6 +61,7 @@
   .dlg-title { padding: 20px 24px 0; flex: none; }
   .dlg-title h2 { margin: 0; font: var(--text-dialog-title); }
   .dlg-sub { display: block; margin-top: 2px; color: var(--color-text-secondary); }
+  .std-note { margin: 0 0 24px 4px; font: 400 14px/20px var(--font-family); color: var(--color-text); }
   .fees-dialog .dialog-content { padding: 24px 24px 8px; max-height: none; flex: 1 1 auto; min-height: 0; }
   .dialog-actions.split { padding: 8px 16px 8px 24px; border-top: 1px solid var(--color-divider); min-height: 60px; flex: none; }
   .change-count { color: var(--color-text-secondary); }
@@ -179,8 +180,6 @@
   .h-name.renaming { padding-right: 4px; }
   .icon-btn.sm { width: 32px; height: 32px; }
   .icon-btn.sm .material-icons { font-size: 18px; color: var(--color-text-secondary); }
-  .sg-hint { margin: 20px 0 8px 4px; font: 400 14px/20px var(--font-family); color: var(--color-text-secondary); }
-  .sg-hint .lnk { margin-left: 4px; }
   .sum-line { display: flex; align-items: baseline; gap: 16px; margin: 0 0 24px 4px; color: var(--color-text-secondary); }
   .sum-line .sum-txt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .sum-line .ids { color: var(--color-text); }
@@ -596,7 +595,7 @@
 
   // The first tab is "All" until a group exists; then it's "Standard": the proposal's standard fees,
   // which the signs outside a group pay and every group starts from.
-  function baseName() { return draft && draft.groups.length ? 'Standard' : 'All'; }
+  function baseName() { return 'Standard'; }
   function nameLine(g) {
     return focusName === g.id
       ? `<div class="h-name renaming"><input id="nameInput" class="hdr-input" value="${esc(g.name)}" maxlength="40" aria-label="Group name" placeholder="Group name"></div>`
@@ -606,9 +605,13 @@
     const body = document.getElementById('feesBody'), st = body.scrollTop;
     let h = '';
     if (tab === 'all') {
+      // First line of the Standard tab: what Standard covers, and what a sign group is for.
+      const n = allCount();
+      h += `<p class="std-note">${draft.groups.some(g => g.signs.length && !g.isNew)
+        ? `Standard fees apply to the ${n} sign${n === 1 ? '' : 's'} outside a sign group.`
+        : `Standard fees apply to all ${n} signs. Sign groups set different fees for specific signs.`}</p>`;
       h += feeSections(draft.all, saved.all, 'all');
       // A second way in, where the decision happens: only while no group exists yet.
-      if (!draft.groups.length) h += `<div class="sg-hint">Different fees for some signs? <a class="lnk" data-add-group>Add sign group</a></div>`;
     } else {
       const g = curGroup();
       if (picking === g.id) {
