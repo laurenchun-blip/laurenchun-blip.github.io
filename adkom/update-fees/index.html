@@ -3,27 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Update Fees v2 – Spring 2027 – Coastal Credit Union</title>
+<title>Update Fees – Spring 2027 – Coastal Credit Union</title>
 <!--
-  PROPOSED redesign of the proposal ⋮ → "Update Fees" dialog (ACME-5643, design ticket ACME-5665).
-  Direction 2026-12-17 ("All + groups", static sheet: all-and-groups.html):
-    • tabs: "All (n)" first, then one tab per group of signs with its own fees, "+ Sign group" at the right ("+ Another sign group" once one exists; label shown at every width); the Standard tab opens with a line explaining Standard and sign groups
-    • tabs show the name and a muted sign count; group tabs open with a line naming their signs and what differs
-      (removing a group is the "Remove …" button inside its tab)
-    • two sections with matching titles (mixed style, sheet: agency-fees-d-vs-mixed.html):
-        "Agency fees" — outlined box; Tech Fee (+ Talon Fee on Talon proposals), no on/off; value first at 16px,
-          rate type to its right in grey
-        "Other fees and commission" — plain list: checkbox + name · rate · ✎; Commission is a row, checked + locked
-      ✎ opens a detail row (Fixed/Percentage/Tiered + rate or compact tier table)
-    • a change: teal dot after the name, new value in medium weight, original in grey underneath
-      (struck through on All/Standard; "Standard: …" on a group, since the other signs still pay it)
-    • The first tab is always "Standard" (the proposal's standard fees)
-    • the agency (subheader) decides Tech Fee vs Tech Fee WPP, and adds Talon Fee for Talon
-    • Commission: proposal-wide only (calculated last); edited on All, read-only on group tabs
-    • checkboxes use the primary teal like the radios (the product's checkboxes are green-accent)
-    • + Add sign group: step 1 pick signs → name opens in edit mode (text selected), never required.
-      Default name = the sign ID for one sign, "Group N" for several. Fees start as a copy of All.
-    • Cancel + Save; footer counts changes; snackbar "Fees saved · …" (Save only saves; it doesn't re-send the proposal)
+  PROPOSED redesign of the proposal ⋮ → "Update Fees" dialog (ACME-5643, design ticket ACME-5665). Version 2, 2026-12-18.
+  Direction ("two fixed tabs + review", static sheet: other-signs-review.html), after the only user couldn't find how to add signs:
+    • Two fixed tabs, never more: "All signs (n)" | "Specific signs". Once any sign has its own fees the first tab
+      reads "Other signs (n)" and the second shows its count. No "+" button, no group names, no rename.
+    • Specific signs: empty state with "Choose signs"; then one row per set of signs (signs · owner · what differs · ✎)
+      and "+ Choose more signs". Choosing signs shows an inline checklist grouped by sign owner (owner row = select all),
+      then the fees for those signs. A set opens with "← Specific signs", its signs + Change signs, and its fees.
+      "Use proposal fees" (footer) puts a set's signs back on the Other signs fees.
+    • Other signs tab opens with a line naming the signs that keep their own fees.
+    • Save: changes to all signs only → Save + snackbar "Fees saved · …". Any sign-specific change → the button reads
+      "Review changes", which shows who gets what in the same dialog (Back / Save), then snackbar "Fees saved".
+    • Fee layout, change marks, agency rules and Commission are the same as v1 (index.html).
   Base page = ../proposal-edit/index.html (the current-product replica, left untouched).
 
   URL: ?view=fees (default) | menu | none
@@ -254,10 +247,49 @@
   .scenario a { color: rgba(255,255,255,.87); text-decoration: none; padding: 6px 12px; border-radius: 16px; cursor: pointer; }
   .scenario a:hover { background: rgba(255,255,255,.1); }
   .scenario a[aria-current] { background: #fff; color: #263238; }
+  .scenario .sc-sep { margin-left: 8px; border-left: 1px solid rgba(255,255,255,.2); padding-left: 14px; }
   .snackbar { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 16px); opacity: 0; transition: opacity .15s, transform .15s; min-width: 344px; max-width: calc(100vw - 32px); padding: 14px 16px; background: #323232; color: rgba(255,255,255,.87); border-radius: var(--radius-sm); box-shadow: var(--elev-8); z-index: 30; pointer-events: none; }
   .snackbar.show { opacity: 1; transform: translate(-50%, 0); }
   /* One control colour: checkboxes use the primary teal, like the radio buttons (the product's checkboxes use the green accent). */
   .checkbox input:checked + .ctl .box { background: var(--color-primary); border-color: var(--color-primary); }
+
+  /* ---- v2: two fixed tabs, sets of signs, review ---- */
+  .tab-note { margin: 0 0 24px 4px; font: 400 14px/20px var(--font-family); color: var(--color-text); }
+  .empty { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 24px; border: 1px dashed var(--color-divider); border-radius: 4px; font: 400 14px/20px var(--font-family); }
+  .empty .muted, .muted { color: var(--color-text-secondary); }
+  .empty .btn-stroked { margin-top: 10px; }
+  .btn-stroked { background: #fff; color: var(--color-primary); border: 1px solid var(--color-primary); height: 36px; padding: 0 16px; border-radius: 4px; font: 500 14px/36px var(--font-family); letter-spacing: 1.25px; text-transform: uppercase; cursor: pointer; }
+  .set { display: flex; align-items: center; gap: 12px; padding: 12px 4px 12px 16px; border: 1px solid var(--color-divider); border-radius: 4px; font: 400 14px/20px var(--font-family); margin-bottom: 8px; cursor: pointer; }
+  .set:hover { background: rgba(0,0,0,.02); }
+  .set-main { flex: 1; min-width: 0; }
+  .set-main b { font-weight: 500; }
+  .set-fees { display: flex; align-items: center; gap: 6px; color: var(--color-primary); font-weight: 500; margin-top: 2px; }
+  .set-fees.none { color: var(--color-text-secondary); font-weight: 400; }
+  .set-fees .dot { margin: 0; }
+  .add-set { margin: 0 0 0 -8px; }
+  .add-set .material-icons { font-size: 18px; margin-right: 4px; }
+  .back { display: inline-flex; align-items: center; gap: 6px; color: var(--color-primary); font: 500 14px/20px var(--font-family); margin: 0 0 12px; cursor: pointer; border: 0; background: none; padding: 0; }
+  .back .material-icons { font-size: 18px; }
+  .sel-sum { display: flex; align-items: baseline; gap: 16px; margin: 0 0 4px 4px; font: 400 14px/20px var(--font-family); }
+  .sel-sum .ids { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sel-sum b { font-weight: 500; }
+  .sel-sum .lnk { margin-left: auto; font: 500 14px/20px var(--font-family); white-space: nowrap; cursor: pointer; }
+  .for-line { margin: 12px 0 24px 4px; font: 400 14px/20px var(--font-family); color: var(--color-text); }
+  .pick-h { margin: 0 0 8px 4px; font: 500 14px/20px var(--font-family); }
+  .select-panel.inline { margin: 0; box-shadow: none; border: 1px solid var(--color-divider); padding: 0; }
+  .select-panel.inline .opts { max-height: 320px; }
+  .rv-h { font: 500 16px/24px var(--font-family); margin: 0 0 2px 4px; }
+  .rv-sub { margin: 0 0 16px 4px; font: 400 13px/20px var(--font-family); color: var(--color-text-secondary); }
+  .rv { border: 1px solid var(--color-divider); border-radius: 4px; }
+  .rv-row { display: grid; grid-template-columns: minmax(140px, 200px) 1fr; gap: 16px; padding: 14px 16px; border-top: 1px solid var(--color-divider); font: 400 14px/20px var(--font-family); }
+  .rv-row:first-child { border-top: 0; }
+  .rv-who { display: flex; flex-direction: column; min-width: 0; }
+  .rv-who b { font-weight: 500; }
+  .rv-who .muted { font-size: 13px; }
+  .rv-what.none { color: var(--color-text-secondary); }
+  .fees-dialog.reviewing .dtabs { display: none; }
+  .fees-dialog.reviewing .dlg-title { border-bottom: 1px solid var(--color-divider); padding-bottom: 16px; }
+  @media (max-width: 600px) { .rv-row { grid-template-columns: 1fr; gap: 4px; } }
 </style>
 </head>
 <body>
@@ -423,7 +455,7 @@
     const fees = clone(saved.all);
     fees[AGENCY_FEE] = { on: true, rateType: 'PERCENTAGE', rate: 0.25 };
     fees.photo.on = false;
-    saved.groups.push({ id: 'g' + gid++, name: 'Group 1', auto: true, signs: ['BD-208', 'BD-211'], fees });
+    saved.groups.push({ id: 'g' + gid++, name: '', auto: true, signs: ['BD-208', 'BD-211'], fees });
   }
 
   // ---------- Formatting ----------
@@ -457,12 +489,23 @@
   function ownersOf(ids) { const o = [...new Set(ids.map(id => sign(id).owner))]; return o.join(', '); }
 
   // ---------- Dialog state ----------
-  let draft, tab = 'all', open = new Set(), picking = null, focusName = null;
+  let draft, tab = 'all', open = new Set(), picking = null, focusName = null, setView = null, reviewing = false;
   const signsOpen = new Set();   // groups whose sign list is expanded (lists over 2 signs start collapsed)
   const groupOf = (signId, except) => draft.groups.find(g => g.id !== except && g.signs.includes(signId));
   const allCount = () => SIGNS.filter(s => !groupOf(s.id)).length;
   const curGroup = () => draft.groups.find(g => g.id === tab);
-  const autoName = (g) => g.signs.length === 1 ? g.signs[0] : `Group ${draft.groups.filter(x => x.signs.length > 1 && x.id !== g.id).length + 1}`;
+  // A set of signs is named by its signs: "BD-208, BD-211" or "BD-208, BD-211 + 2 more".
+  const setLabel = (g) => g.signs.slice(0, 2).join(', ') + (g.signs.length > 2 ? ` + ${g.signs.length - 2} more` : '');
+  const autoName = setLabel;
+  const liveSets = () => draft.groups.filter(g => g.signs.length);
+  const specificCount = () => liveSets().reduce((n, g) => n + g.signs.length, 0);
+  const ownerText = (ids) => { const o = [...new Set(ids.map(id => sign(id).owner))]; return o.length > 2 ? `${o.length} sign owners` : o.join(', '); };
+  // Sign-specific changes go through Review before saving; changes to all signs save straight away.
+  function setChanges() {
+    const live = liveSets();
+    if (saved.groups.length !== live.length) return true;
+    return live.some(g => { const s = saved.groups.find(x => x.id === g.id); return !s || !same(s.signs, g.signs) || !same(s.fees, g.fees); });
+  }
 
   function changeList() {
     const out = [];
@@ -471,12 +514,12 @@
     for (const g of draft.groups) {
       if (!g.signs.length) continue;
       const s = saved.groups.find(x => x.id === g.id);
-      if (!s) { const d = diffs(g.fees, draft.all); out.push(`${g.name} added${d.length ? ': ' + d.join(', ') : ''}`); continue; }
-      if (s.name !== g.name) out.push(`${s.name} renamed ${g.name}`);
-      if (!same(s.signs, g.signs)) out.push(`${g.name}: signs changed`);
-      diffs(g.fees, s.fees).forEach(d => out.push(`${g.name}: ${d}`));
+      const nm = setLabel(g);
+      if (!s) { const d = diffs(g.fees, draft.all); out.push(`${nm}: ${d.length ? d.join(', ') : 'own fees'}`); continue; }
+      if (!same(s.signs, g.signs)) out.push(`${nm}: signs changed`);
+      diffs(g.fees, s.fees).forEach(d => out.push(`${nm}: ${d}`));
     }
-    saved.groups.filter(s => !draft.groups.some(g => g.id === s.id)).forEach(s => out.push(`${s.name} removed`));
+    saved.groups.filter(s => !liveSets().some(g => g.id === s.id)).forEach(s => out.push(`${setLabel(s)}: back on proposal fees`));
     return out;
   }
 
@@ -544,7 +587,7 @@
     const isOpen = onAll && open.has(scope + ':commission') && manageFee;
     const act = !onAll ? '' : !manageFee ? '<span class="material-icons lock" title="Needs permission to manage proposal fees">lock</span>'
       : `<button class="icon-btn edit" data-edit="commission" aria-label="${isOpen ? 'Close' : 'Edit'} Commission" aria-expanded="${isOpen}"><span class="material-icons">${isOpen ? 'expand_less' : 'edit'}</span></button>`;
-    const cell = !onAll ? `<div class="rate">${draft.commission}% · set on ${baseName()}</div>`
+    const cell = !onAll ? `<div class="rate">${draft.commission}% · whole proposal</div>`
       : `<div class="rate ${chg ? 'new' : ''}">${draft.commission}%</div>${chg ? origLine(saved.commission + '%', 'all') : ''}`;
     let h = `<tr class="fee comm ${chg ? 'chg' : ''} ${isOpen ? 'open' : ''}">
       <td class="c-name">${checkbox('', true, 'Commission' + (chg ? DOT : ''), true).replace('class="checkbox disabled"', 'class="checkbox locked"')}</td>
@@ -571,117 +614,141 @@
       const taken = SIGNS.filter(s => s.owner === o).length - free.length;
       return `<button class="optgroup" data-pick-owner="${esc(o)}" ${free.length ? '' : 'disabled'} role="option" aria-selected="${st === 'on'}">
         <span class="pseudo ${st}"><span class="material-icons">check</span></span>${esc(o)}
-        <span class="opt-meta">${!free.length ? 'All in other groups' : taken ? `${free.length} of ${free.length + taken} available` : `All ${free.length} sign${free.length > 1 ? 's' : ''}`}</span></button>` + SIGNS.filter(s => s.owner === o).map(s => {
+        <span class="opt-meta">${!free.length ? 'All have their own fees' : taken ? `${free.length} of ${free.length + taken} available` : `All ${free.length} sign${free.length > 1 ? 's' : ''}`}</span></button>` + SIGNS.filter(s => s.owner === o).map(s => {
       const other = groupOf(s.id, g.id), on = g.signs.includes(s.id);
       return `<button class="mat-option ${on ? 'selected' : ''}" data-pick="${s.id}" ${other ? 'disabled' : ''} role="option" aria-selected="${on}">
         <span class="pseudo ${on ? 'on' : ''}"><span class="material-icons">check</span></span>
-        <span class="opt-main"><b>${s.id}</b> · ${esc(s.name)}</span>${other ? `<span class="opt-meta">In ${esc(other.name)}</span>` : ''}</button>`;
+        <span class="opt-main"><b>${s.id}</b> · ${esc(s.name)}</span>${other ? `<span class="opt-meta">Own fees</span>` : ''}</button>`;
     }).join('');
     }).join('');
-    return `<div class="select-panel" role="listbox" aria-multiselectable="true"><div class="opts">${opts}</div>
+    return `<div class="select-panel inline" role="listbox" aria-multiselectable="true"><div class="opts">${opts}</div>
       <div class="panel-foot">${g.isNew ? '<button class="text-btn" data-pick-cancel>Cancel</button>' : ''}<button class="text-btn" data-pick-done ${g.signs.length ? '' : 'disabled'}>Done</button></div></div>`;
   }
 
   function renderTabs() {
-    // The label always shows (also at ~500px): "Add sign group" for the first, then "Add another sign group".
-    const addLabel = draft.groups.some(g => g.signs.length && !g.isNew) ? 'Another sign group' : 'Sign group';
-    const t = [`<button class="dtab ${tab === 'all' ? 'active' : ''}" data-tab="all" role="tab">${baseName()}<span class="cnt">${allCount()}</span></button>`]
-      .concat(draft.groups.map(g => `<button class="dtab ${tab === g.id ? 'active' : ''}" data-tab="${g.id}" role="tab">
-<span class="tname">${esc(g.signs.length ? g.name : 'New group')}</span>${g.signs.length ? `<span class="cnt">${g.signs.length}</span>` : ''}</button>`));
-    document.getElementById('dtabs').innerHTML = `<div class="dtabs-strip" role="tablist">${t.join('')}</div>
-      <button class="text-btn add-tab" id="addGroup" aria-label="Add ${addLabel.toLowerCase()}" ${picking ? 'disabled' : ''}><span class="material-icons">add</span><span class="add-lbl">${addLabel}</span></button>`;
-    document.querySelector('.dtab.active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    // Two fixed tabs. The first reads "All signs" until any sign has its own fees, then "Other signs".
+    const n = specificCount();
+    document.getElementById('dtabs').innerHTML = `<div class="dtabs-strip" role="tablist">
+      <button class="dtab ${tab === 'all' ? 'active' : ''}" data-tab="all" role="tab">${baseName()}<span class="cnt">${allCount()}</span></button>
+      <button class="dtab ${tab === 'specific' ? 'active' : ''}" data-tab="specific" role="tab">Specific signs${n ? `<span class="cnt">${n}</span>` : ''}</button></div>`;
   }
 
   // The first tab is "All" until a group exists; then it's "Standard": the proposal's standard fees,
   // which the signs outside a group pay and every group starts from.
-  function baseName() { return 'Standard'; }
+  function baseName() { return liveSets().length ? 'Other signs' : 'All signs'; }
   function nameLine(g) {
     return focusName === g.id
       ? `<div class="h-name renaming"><input id="nameInput" class="hdr-input" value="${esc(g.name)}" maxlength="40" aria-label="Group name" placeholder="Group name"></div>`
       : `<div class="h-name"><span class="gname">${esc(g.name)}</span><button class="icon-btn edit sm" data-rename="${g.id}" aria-label="Rename ${esc(g.name)}" title="Rename"><span class="material-icons">edit</span></button></div>`;
   }
+  function setRow(g) {
+    const d = diffs(g.fees, draft.all);
+    return `<div class="set" data-open-set="${g.id}" role="button" tabindex="0"><div class="set-main"><b>${esc(setLabel(g))}</b><span class="muted"> · ${esc(ownerText(g.signs))}</span>
+      <div class="set-fees ${d.length ? '' : 'none'}">${d.length ? DOT + esc(d.join(' · ')) : 'Same fees as other signs until changed'}</div></div>
+      <button class="icon-btn edit sm" data-open-set="${g.id}" aria-label="Edit fees for ${esc(setLabel(g))}"><span class="material-icons">edit</span></button></div>`;
+  }
+  function forLine(g) {
+    const n = g.signs.length;
+    return `<p class="for-line">Fees below apply to ${n === 1 ? 'this sign' : `these ${n} signs`} only. Other signs keep their fees.</p>`;
+  }
+  function reviewBody() {
+    const row = (who, sub, what) => `<div class="rv-row"><div class="rv-who"><b>${esc(who)}</b><span class="muted">${esc(sub)}</span></div>
+      <div class="rv-what ${what ? '' : 'none'}">${what || 'No change'}</div></div>`;
+    let h = `<div class="rv-h">Review changes</div><p class="rv-sub">Nothing is saved until you click Save. The proposal isn’t re-sent.</p><div class="rv">`;
+    const n = allCount();
+    h += row(baseName(), `${n} sign${n === 1 ? '' : 's'}`, diffs(draft.all, saved.all).map(esc).join('<br>'));
+    for (const g of liveSets()) {
+      const s = saved.groups.find(x => x.id === g.id);
+      const d = s && same(s.signs, g.signs) ? diffs(g.fees, s.fees) : diffs(g.fees, draft.all);
+      const what = (s && !same(s.signs, g.signs) ? ['Signs changed'] : []).concat(d).map(esc).join('<br>');
+      h += row(setLabel(g), `${ownerText(g.signs)} · ${g.signs.length} sign${g.signs.length === 1 ? '' : 's'}`, what || (s ? '' : 'Same fees as other signs'));
+    }
+    saved.groups.filter(s => !liveSets().some(g => g.id === s.id))
+      .forEach(s => h += row(setLabel(s), `${ownerText(s.signs)} · ${s.signs.length} sign${s.signs.length === 1 ? '' : 's'}`, 'Back on the proposal fees'));
+    h += row('Commission', 'Whole proposal', draft.commission !== saved.commission ? `${saved.commission}% → ${draft.commission}%` : '');
+    return h + '</div>';
+  }
   function renderBody() {
     const body = document.getElementById('feesBody'), st = body.scrollTop;
     let h = '';
-    if (tab === 'all') {
-      // First line of the Standard tab: what Standard covers, and what a sign group is for.
-      const n = allCount();
-      h += `<p class="std-note">${draft.groups.some(g => g.signs.length && !g.isNew)
-        ? `Standard fees apply to the ${n} sign${n === 1 ? '' : 's'} outside a sign group.`
-        : `Standard fees apply to all ${n} signs. Sign groups set different fees for specific signs.`}</p>`;
+    if (reviewing) h = reviewBody();
+    else if (tab === 'all') {
+      const live = liveSets();
+      if (live.length) {
+        const ids = live.flatMap(g => g.signs);
+        h += `<p class="tab-note">Fees for every sign not in Specific signs. ${ids.length <= 3 ? esc(ids.join(', ').replace(/, ([^,]*)$/, ' and $1')) : ids.length + ' signs'} keep${ids.length === 1 ? 's its' : ' their'} own fees.</p>`;
+      }
       h += feeSections(draft.all, saved.all, 'all');
-      // A second way in, where the decision happens: only while no group exists yet.
     } else {
-      const g = curGroup();
-      if (picking === g.id) {
-        if (!g.isNew) h += nameLine(g);
-        h += `<div class="field focused signs-field"><div class="box"><label>Signs</label><span class="value">${g.signs.length ? esc(g.signs.join(', ')) : '<span class="ph">Choose one sign or several</span>'}</span><span class="material-icons icon-suffix">arrow_drop_up</span></div><div class="subscript"></div></div>`;
-        h += signsPanel(g);
-        h += `<div class="ghost">${feeSections(g.fees, draft.all, g.id)}</div>`;
-      } else {
-        // Header (direction D): the group's name with a ✎ to rename it in place,
-        // then one summary line of its signs with Change signs on the right.
-        h += nameLine(g);
-        const n = g.signs.length, ids = g.signs.slice(0, 2).join(', ') + (n > 2 ? ` + ${n - 2} more` : '');
-        const owners = [...new Set(g.signs.map(id => sign(id).owner))];
-        const ownerTxt = owners.length > 2 ? `${owners.length} sign owners` : owners.join(', ');
+      const g = draft.groups.find(x => x.id === (picking || setView));
+      if (g && picking === g.id) {
+        if (!g.isNew) h += `<button class="back" data-back><span class="material-icons">arrow_back</span>Specific signs</button>`;
+        h += `<p class="pick-h">Choose the signs that get different fees</p>` + signsPanel(g);
+        if (g.signs.length) h += forLine(g) + feeSections(g.fees, draft.all, g.id);
+      } else if (g) {
+        h += `<button class="back" data-back><span class="material-icons">arrow_back</span>Specific signs</button>`;
         const full = g.signs.map(id => `${id} · ${sign(id).name} · ${sign(id).owner}`).join('\n');
-        h += `<div class="sum-line"><span class="sum-txt" title="${esc(full)}"><span class="ids">${esc(ids)}</span> · ${esc(ownerTxt)}</span>
+        h += `<div class="sel-sum"><span class="ids" title="${esc(full)}"><b>${esc(setLabel(g))}</b><span class="muted"> · ${esc(ownerText(g.signs))}</span></span>
           <a class="lnk" data-pick-open role="button" tabindex="0">Change signs</a></div>`;
-        h += feeSections(g.fees, draft.all, g.id);
+        h += forLine(g) + feeSections(g.fees, draft.all, g.id);
+      } else {
+        const live = liveSets();
+        if (!live.length) h += `<div class="empty"><b>No signs have their own fees.</b><span class="muted">Choose signs to give them different fees from the rest of the proposal.</span>
+          <button class="btn-stroked" data-choose>Choose signs</button></div>`;
+        else h += live.map(setRow).join('') + `<button class="text-btn primary-text add-set" data-choose><span class="material-icons">add</span>Choose more signs</button>`;
       }
     }
     body.innerHTML = h;
-    body.scrollTop = st;
+    body.scrollTop = reviewing ? 0 : st;
   }
 
   function renderFooter() {
-    const n = changeList().length;
-    document.getElementById('changeCount').textContent = n ? `${n} change${n > 1 ? 's' : ''}` : '';
-    document.getElementById('saveBtn').disabled = !n || !!picking;
-    // Remove lives in the footer so it never scrolls away; only on a group tab once it has signs
-    const g = tab !== 'all' && curGroup();
-    document.getElementById('footLeft').innerHTML = g && g.signs.length && !(picking === g.id && g.isNew)
-      ? `<button class="text-btn warn-text foot-remove" data-remove="${g.id}" aria-label="Remove ${esc(g.name || 'sign group')}"><span class="material-icons">delete_outline</span><span>Remove sign group</span></button>` : '';
+    const n = changeList().length, needsReview = setChanges();
+    const cnt = document.getElementById('changeCount'), save = document.getElementById('saveBtn'), cancel = document.getElementById('cancelBtn');
+    cnt.textContent = !reviewing && n ? `${n} change${n > 1 ? 's' : ''}` : '';
+    cancel.textContent = reviewing ? 'Back' : 'Cancel';
+    save.textContent = reviewing || !needsReview ? 'Save' : 'Review changes';
+    save.disabled = !n || !!picking;
+    document.querySelector('.fees-dialog').classList.toggle('reviewing', reviewing);
+    // "Use proposal fees" puts an open set's signs back on the other signs' fees.
+    const g = !reviewing && tab === 'specific' && setView && !picking && draft.groups.find(x => x.id === setView);
+    document.getElementById('footLeft').innerHTML = g
+      ? `<button class="text-btn warn-text foot-remove" data-remove="${g.id}" aria-label="Use proposal fees for ${esc(setLabel(g))}"><span class="material-icons">undo</span><span>Use proposal fees</span></button>` : '';
   }
 
   function render() {
     renderTabs(); renderBody(); renderFooter();
-    if (focusName && tab === focusName) {
-      const inp = document.getElementById('nameInput');
-      if (inp && document.activeElement !== inp) { inp.focus(); inp.select(); }
-    }
   }
 
   // ---------- Events ----------
   const dlg = document.querySelector('.fees-dialog');
   const cfgFor = (scope) => scope === 'all' ? draft.all : draft.groups.find(g => g.id === scope).fees;
   const scopeOf = (el) => el.closest('[data-scope]')?.dataset.scope;
+  // A set only keeps the fees it changed itself: when a fee changes for all/other signs, sets that still had
+  // the old value follow along.
+  function syncSets(prevAll) {
+    for (const g of draft.groups) for (const f of FEES)
+      if (same(g.fees[f.id], prevAll[f.id]) && !same(prevAll[f.id], draft.all[f.id])) g.fees[f.id] = clone(draft.all[f.id]);
+  }
+  let prevAll = null;
+  const beforeEdit = (scope) => { prevAll = scope === 'all' ? clone(draft.all) : null; };
+  const afterEdit = () => { if (prevAll) { syncSets(prevAll); prevAll = null; } };
 
   dlg.addEventListener('click', (e) => {
-    const ts = e.target.closest('[data-toggle-signs]');
-    if (ts) { const id = ts.dataset.toggleSigns; signsOpen.has(id) ? signsOpen.delete(id) : signsOpen.add(id); renderBody(); return; }
     const rm = e.target.closest('[data-remove]');
-    if (rm) {
-      e.stopPropagation();
-      const id = rm.dataset.remove;
-      draft.groups = draft.groups.filter(g => g.id !== id);
-      if (tab === id) tab = 'all';
-      if (picking === id) picking = null;
-      render(); return;
-    }
-    const rn = e.target.closest('[data-rename]');
-    if (rn) { if (picking) closePicker(); tab = rn.dataset.rename; focusName = tab; render(); return; }
+    if (rm) { draft.groups = draft.groups.filter(g => g.id !== rm.dataset.remove); setView = null; picking = null; render(); return; }
     const tb = e.target.closest('[data-tab]');
-    if (tb) { if (picking && tb.dataset.tab !== picking) closePicker(); tab = tb.dataset.tab; focusName = null; render(); return; }
-    if (e.target.closest('#addGroup, [data-add-group]')) {
+    if (tb) { if (picking) closePicker(false); tab = tb.dataset.tab; setView = null; render(); return; }
+    if (e.target.closest('[data-back]')) { if (picking) closePicker(false); setView = null; render(); return; }
+    const os = e.target.closest('[data-open-set]');
+    if (os) { setView = os.dataset.openSet; render(); return; }
+    if (e.target.closest('[data-choose]')) {
       const g = { id: 'g' + gid++, name: '', auto: true, signs: [], fees: clone(draft.all), isNew: true };
-      draft.groups.push(g); tab = g.id; picking = g.id; render(); return;
+      draft.groups.push(g); picking = g.id; setView = g.id; render(); return;
     }
     const pk = e.target.closest('[data-pick], [data-pick-owner]');
     if (pk) {
-      const g = curGroup();
+      const g = draft.groups.find(x => x.id === picking);
       if (pk.dataset.pickOwner) {
         const free = SIGNS.filter(s => s.owner === pk.dataset.pickOwner && !groupOf(s.id, g.id)).map(s => s.id);
         const all = free.every(id => g.signs.includes(id));
@@ -691,27 +758,25 @@
         const id = pk.dataset.pick;
         g.signs = g.signs.includes(id) ? g.signs.filter(x => x !== id) : SIGNS.map(s => s.id).filter(x => x === id || g.signs.includes(x));
       }
-      if (g.auto) g.name = g.signs.length ? autoName(g) : '';
       const opts = document.querySelector('.select-panel .opts'), st = opts?.scrollTop;
       render();
       const o2 = document.querySelector('.select-panel .opts'); if (o2) o2.scrollTop = st;
       return;
     }
     if (e.target.closest('[data-pick-done]')) { closePicker(true); return; }
-    if (e.target.closest('[data-pick-cancel]')) {
-      const g = curGroup(); draft.groups = draft.groups.filter(x => x !== g); picking = null; tab = 'all'; render(); return;
-    }
-    if (e.target.closest('[data-pick-open]')) { picking = tab; focusName = null; render(); return; }
+    if (e.target.closest('[data-pick-cancel]')) { closePicker(false); return; }
+    if (e.target.closest('[data-pick-open]')) { picking = setView; render(); return; }
     const ed = e.target.closest('[data-edit]');
     if (ed) { const key = scopeOf(ed) + ':' + ed.dataset.edit; open.has(key) ? open.delete(key) : open.add(key); render(); return; }
     const tr = e.target.closest('[data-tier]');
     if (tr) {
+      beforeEdit(scopeOf(tr));
       const c = cfgFor(scopeOf(tr))[tr.closest('[data-fee]').dataset.fee], j = +tr.closest('tr').dataset.j;
       if (tr.dataset.tier === 'add') {
         const lo = c.rate[j].upTo, hi = c.rate[j + 1]?.upTo;
         c.rate.splice(j + 1, 0, { upTo: hi ? Math.round((lo + hi) / 2) : lo * 2, rate: c.rate[j].rate });
       } else c.rate.splice(j, 1);
-      render(); return;
+      afterEdit(); render(); return;
     }
   });
 
@@ -719,8 +784,7 @@
     const g = draft.groups.find(x => x.id === picking);
     picking = null;
     if (!g) return;
-    if (!g.signs.length) { draft.groups = draft.groups.filter(x => x !== g); tab = 'all'; }
-    else if (done && g.isNew) { delete g.isNew; focusName = g.id; }   // step 2: name opens in edit mode
+    if (!g.signs.length || (!done && g.isNew)) { draft.groups = draft.groups.filter(x => x !== g); setView = null; }
     else delete g.isNew;
     render();
   }
@@ -729,64 +793,57 @@
     const el = e.target, row = el.closest('[data-fee]');
     if (!row) return;
     const scope = scopeOf(el), id = row.dataset.fee, c = cfgFor(scope)[id];
+    beforeEdit(scope);
     if (el.hasAttribute('data-on')) { c.on = el.checked; if (!c.on) open.delete(scope + ':' + id); }
     else if (el.type === 'radio') {
       const orig = (scope === 'all' ? saved.all : draft.all)[id];
       c.rateType = el.value;
       c.rate = el.value === orig.rateType ? clone(orig.rate) : el.value === 'TIERED' ? [{ upTo: 10000, rate: 0 }, { upTo: null, rate: 0 }] : 0;
     }
-    render();
+    afterEdit(); render();
   });
 
   dlg.addEventListener('input', (e) => {
     const el = e.target;
-    if (el.id === 'nameInput') {
-      const g = curGroup(); g.name = el.value; g.auto = false;
-      const t = document.querySelector(`.dtab[data-tab="${g.id}"] .tname`); if (t) t.textContent = el.value || ' ';
-      renderFooter(); return;
-    }
     if (el.id === 'commissionInput') { draft.commission = el.value === '' ? 0 : +el.value; renderFooter(); return; }
     const row = el.closest('[data-fee]'); if (!row) return;
     const c = cfgFor(scopeOf(el))[row.dataset.fee];
+    beforeEdit(scopeOf(el));
     if (el.hasAttribute('data-rate')) c.rate = c.rateType === 'PERCENTAGE' ? +el.value / 100 : +el.value;
     else if (el.dataset.k) { const t = c.rate[+el.closest('tr').dataset.j]; if (el.dataset.k === 'rate') t.rate = +el.value / 100; else t.upTo = +el.value; }
-    renderFooter();
+    afterEdit(); renderFooter();
   });
   // re-render notes once a typed value is committed
   dlg.addEventListener('focusout', (e) => {
     const el = e.target;
-    if (el.id === 'nameInput') {
-      const g = curGroup();
-      if (g && !g.name.trim()) { g.auto = true; g.name = autoName(g); }
-      focusName = null; setTimeout(render, 0); return;
-    }
     if (el.matches('#commissionInput, [data-rate], [data-k]')) setTimeout(() => { if (!dlg.contains(document.activeElement) || !document.activeElement.matches('input')) render(); }, 0);
     el.closest('.field')?.classList.remove('focused');
   });
   dlg.addEventListener('focusin', (e) => e.target.closest('.field')?.classList.add('focused'));
   dlg.addEventListener('keydown', (e) => {
-    if ((e.key === 'Enter' || e.key === 'Escape') && e.target.id === 'nameInput') { e.preventDefault(); e.stopPropagation(); e.target.blur(); }
-    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-rename]')) { e.preventDefault(); e.target.click(); }
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-open-set], [data-pick-open]')) { e.preventDefault(); e.target.click(); }
   });
 
   // ---------- Open / save ----------
   const backdrop = document.getElementById('backdrop');
   function openFees() {
     closeMenu();
-    draft = clone(saved); tab = 'all'; open = new Set(); picking = null; focusName = null;
+    draft = clone(saved); tab = 'all'; open = new Set(); picking = null; focusName = null; setView = null; reviewing = false;
     document.getElementById('dlgSub').textContent = `${PROPOSAL} · ${AGENCY} · ${SIGNS.length} signs`;
     render(); backdrop.hidden = false;
   }
   const closeFees = () => { backdrop.hidden = true; };
-  document.getElementById('cancelBtn').onclick = closeFees;
+  document.getElementById('cancelBtn').onclick = () => { if (reviewing) { reviewing = false; render(); } else closeFees(); };
   backdrop.addEventListener('mousedown', (e) => { if (e.target === backdrop) closeFees(); });
 
   document.getElementById('saveBtn').onclick = () => {
+    if (!reviewing && setChanges()) { reviewing = true; open = new Set(); render(); return; }
+    const wasReview = reviewing; reviewing = false;
     const list = changeList();
     draft.groups = draft.groups.filter(g => g.signs.length).map(g => { delete g.isNew; return g; });
     saved = clone(draft);
     closeFees();
-    snack('Fees saved · ' + list.slice(0, 2).join(' · ') + (list.length > 2 ? ` · +${list.length - 2} more` : ''));
+    snack(wasReview ? 'Fees saved' : 'Fees saved · ' + list.slice(0, 2).join(' · ') + (list.length > 2 ? ` · +${list.length - 2} more` : ''));
   };
 
   let snackT;
@@ -819,6 +876,7 @@
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
     if (!backdrop.hidden && picking) { closePicker(false); return; }
+    if (!backdrop.hidden && reviewing) { reviewing = false; render(); return; }
     closeFees(); closeMenu(); setNav(false);
   });
 
@@ -846,7 +904,11 @@
 <script>
   (() => {
     const q = new URLSearchParams(location.search), cur = q.get('agency') || '';
-    document.querySelectorAll('.scenario a').forEach(a => {
+    document.querySelectorAll('.scenario a[data-ver]').forEach(a => {
+      a.href = a.dataset.ver + location.search;
+      if (a.dataset.ver === 'v2.html') a.setAttribute('aria-current', 'true');
+    });
+    document.querySelectorAll('.scenario a[data-agency]').forEach(a => {
       const p = new URLSearchParams(location.search);
       a.dataset.agency ? p.set('agency', a.dataset.agency) : p.delete('agency');
       const qs = p.toString(); a.href = location.pathname + (qs ? '?' + qs : '');
